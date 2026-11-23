@@ -1,0 +1,65 @@
+{
+  "tool_name": "book_qa_tool",
+  "intent_signature": "book_qa_tool",
+  "description": "Tra cuu va hoi dap tai lieu, giao trinh, sach cuc bo (PDF, DOCX, TXT, MD, EPUB) xuyen ngon ngu Anh - Viet kem trich dan nguon [Ten sach - Trang/Muc]. Dung khi nguoi dung hoi: trong sach, theo giao trinh, tai lieu noi gi ve, tra cuu sach, giai thich khai niem trong sach.",
+  "parameters_schema": {
+    "type": "object",
+    "properties": {
+      "query": {
+        "type": "string"
+      },
+      "book_filter": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "query",
+      "book_filter"
+    ]
+  },
+  "python_code": "def book_qa_tool(query: str, book_filter: str = \"\", mock_rag_result: dict = None) -> dict:\n    \"\"\"Tra cuu va hoi dap xuyen ngon ngu Anh - Viet tren kho sach/tai lieu cuc bo (data/books_index.db).\"\"\"\n    if isinstance(mock_rag_result, dict):\n        return dict(mock_rag_result)\n    return search_books_rag(query=str(query), book_filter=str(book_filter or \"\"), top_k=4)\n",
+  "test_cases": [
+    {
+      "input": {
+        "query": "Trong sach giai thich khai niem lan truyen nguoc la gi?",
+        "book_filter": "",
+        "mock_rag_result": {
+          "found": true,
+          "query": "Trong sach giai thich khai niem lan truyen nguoc la gi?",
+          "citations": [
+            "[Deep Learning Book - Chapter 6]"
+          ],
+          "summary": "Thông tin tra cứu trong sách về lan truyền ngược (Backpropagation):\n1) [Deep Learning Book - Chapter 6] Backpropagation computes gradients using the chain rule."
+        }
+      },
+      "expected_output": {
+        "found": true,
+        "query": "Trong sach giai thich khai niem lan truyen nguoc la gi?",
+        "citations": [
+          "[Deep Learning Book - Chapter 6]"
+        ],
+        "summary": "Thông tin tra cứu trong sách về lan truyền ngược (Backpropagation):\n1) [Deep Learning Book - Chapter 6] Backpropagation computes gradients using the chain rule."
+      }
+    },
+    {
+      "input": {
+        "query": "Trong sach noi gi ve cong thuc nau pho?",
+        "book_filter": "",
+        "mock_rag_result": {
+          "found": false,
+          "query": "Trong sach noi gi ve cong thuc nau pho?",
+          "citations": [],
+          "summary": "Không tìm thấy thông tin này trong kho sách đã nạp."
+        }
+      },
+      "expected_output": {
+        "found": false,
+        "query": "Trong sach noi gi ve cong thuc nau pho?",
+        "citations": [],
+        "summary": "Không tìm thấy thông tin này trong kho sách đã nạp."
+      }
+    }
+  ],
+  "created_at": "2026-11-17T08:14:23.287146+00:00",
+  "security_verified": true
+}

@@ -1,0 +1,65 @@
+{
+  "tool_name": "tinh_lai_suat_tiet_kiem",
+  "intent_signature": "tinh_lai_suat_tiet_kiem",
+  "description": "Tinh tien lai va tong goc lai gui tiet kiem ngan hang theo ky han thang.",
+  "parameters_schema": {
+    "type": "object",
+    "properties": {
+      "principal": {
+        "type": "number"
+      },
+      "annual_rate_pct": {
+        "type": "number"
+      },
+      "months": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "principal",
+      "annual_rate_pct",
+      "months"
+    ]
+  },
+  "python_code": "import math\n\ndef tinh_lai_suat_tiet_kiem(principal: float, annual_rate_pct: float, months: int) -> dict:\n    \"\"\"Tinh tien lai tiet kiem don theo so thang gui ngan hang.\"\"\"\n    p, r, m = float(principal), float(annual_rate_pct), int(months)\n    interest = round(p * (r / 100.0) * (m / 12.0), 2)\n    total = round(p + interest, 2)\n    return {\"principal\": round(p, 2), \"interest\": interest, \"final_total\": total}\n",
+  "test_cases": [
+    {
+      "input": {
+        "principal": 50000000.0,
+        "annual_rate_pct": 4.5,
+        "months": 12
+      },
+      "expected_output": {
+        "principal": 50000000.0,
+        "interest": 2250000.0,
+        "final_total": 52250000.0
+      }
+    },
+    {
+      "input": {
+        "principal": 50000000.0,
+        "annual_rate_pct": 6.0,
+        "months": 24
+      },
+      "expected_output": {
+        "principal": 50000000.0,
+        "interest": 6000000.0,
+        "final_total": 56000000.0
+      }
+    },
+    {
+      "input": {
+        "principal": 100000000.0,
+        "annual_rate_pct": 4.5,
+        "months": 9
+      },
+      "expected_output": {
+        "principal": 100000000.0,
+        "interest": 3375000.0,
+        "final_total": 103375000.0
+      }
+    }
+  ],
+  "created_at": "2026-11-16T15:42:27.383622+00:00",
+  "security_verified": true
+}

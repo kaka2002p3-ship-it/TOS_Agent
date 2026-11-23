@@ -1,0 +1,45 @@
+{
+  "tool_name": "chuan_hoa_slug_url",
+  "intent_signature": "chuan_hoa_slug_url",
+  "description": "Tao duong dan URL slug khong dau tu tieu de bai viet tieng Viet.",
+  "parameters_schema": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "title"
+    ]
+  },
+  "python_code": "import re\n\ndef chuan_hoa_slug_url(title: str) -> dict:\n    \"\"\"Chuyen tieu de tieng Viet thanh duong dan URL slug khong dau.\"\"\"\n    vn_map = {\n        \"a\": \"àáạảãâầấậẩẫăằắặẳẵ\", \"e\": \"èéẹẻẽêềếệểễ\",\n        \"i\": \"ìíịỉĩ\", \"o\": \"òóọỏõôồốộổỗơờớợởỡ\",\n        \"u\": \"ùúụủũưừứựửữ\", \"y\": \"ỳýỵỷỹ\", \"d\": \"đ\",\n    }\n    s = str(title).lower().strip()\n    for ascii_ch, chars in vn_map.items():\n        for ch in chars:\n            s = s.replace(ch, ascii_ch)\n    slug = re.sub(r\"[^a-z0-9]+\", \"-\", s).strip(\"-\")\n    return {\"slug\": slug}\n",
+  "test_cases": [
+    {
+      "input": {
+        "title": "Hướng dẫn xây dựng hệ thống TOS Agent 2026"
+      },
+      "expected_output": {
+        "slug": "huong-dan-xay-dung-he-thong-tos-agent-2026"
+      }
+    },
+    {
+      "input": {
+        "title": "Đánh giá hiệu năng mô hình Qwen2.5 trên Ollama"
+      },
+      "expected_output": {
+        "slug": "danh-gia-hieu-nang-mo-hinh-qwen2-5-tren-ollama"
+      }
+    },
+    {
+      "input": {
+        "title": "Kỹ thuật tinh chỉnh QLoRA với Unsloth trên Kaggle"
+      },
+      "expected_output": {
+        "slug": "ky-thuat-tinh-chinh-qlora-voi-unsloth-tren-kaggle"
+      }
+    }
+  ],
+  "created_at": "2026-11-16T15:42:27.377623+00:00",
+  "security_verified": true
+}

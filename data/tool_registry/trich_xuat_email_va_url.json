@@ -1,0 +1,65 @@
+{
+  "tool_name": "trich_xuat_email_va_url",
+  "intent_signature": "trich_xuat_email_va_url",
+  "description": "Trich xuat danh sach dia chi email va duong dan URL tu doan van ban.",
+  "parameters_schema": {
+    "type": "object",
+    "properties": {
+      "text": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "text"
+    ]
+  },
+  "python_code": "import re\n\ndef trich_xuat_email_va_url(text: str) -> dict:\n    \"\"\"Trich xuat tat ca dia chi email va lien ket URL trong van ban.\"\"\"\n    emails = re.findall(r\"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}\", str(text))\n    urls = re.findall(r\"https?://[^\\s,;]+\", str(text))\n    return {\"emails\": emails, \"urls\": urls, \"total_found\": len(emails) + len(urls)}\n",
+  "test_cases": [
+    {
+      "input": {
+        "text": "Loc lay tat ca dia chi email va link tu noi dung: Gui ve admin@hitech.com, hr@vietnam.org hoac xem tai https://github.com/tos-ai."
+      },
+      "expected_output": {
+        "emails": [
+          "admin@hitech.com",
+          "hr@vietnam.org"
+        ],
+        "urls": [
+          "https://github.com/tos-ai."
+        ],
+        "total_found": 3
+      }
+    },
+    {
+      "input": {
+        "text": "Trich xuat email va url trong doan van: Lien he support@tos.vn hoac truy cap https://tos.vn/docs de xem tai lieu."
+      },
+      "expected_output": {
+        "emails": [
+          "support@tos.vn"
+        ],
+        "urls": [
+          "https://tos.vn/docs"
+        ],
+        "total_found": 2
+      }
+    },
+    {
+      "input": {
+        "text": "Trich xuat email va lien ket url: Trang chu https://ollama.com/library, ho tro hr@vietnam.org va https://tos.vn/docs."
+      },
+      "expected_output": {
+        "emails": [
+          "hr@vietnam.org"
+        ],
+        "urls": [
+          "https://ollama.com/library",
+          "https://tos.vn/docs."
+        ],
+        "total_found": 3
+      }
+    }
+  ],
+  "created_at": "2026-11-16T15:42:27.367621+00:00",
+  "security_verified": true
+}

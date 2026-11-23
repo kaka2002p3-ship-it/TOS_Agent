@@ -1,0 +1,1244 @@
+{
+  "generated_at": "2026-11-22T03:07:44.495456+00:00",
+  "environment": {
+    "os": "Windows-10-10.0.26300-SP0",
+    "python_version": "3.11.9",
+    "cpu": "13th Gen Intel(R) Core(TM) i9-13900HX",
+    "ram_gb": 15.75,
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU, 8188 MiB",
+    "warmup": {
+      "qwen2.5:7b": {
+        "ok": true,
+        "warmup_ms": 9847.9,
+        "error": null
+      },
+      "tos:latest": {
+        "ok": true,
+        "warmup_ms": 10223.3,
+        "error": null
+      }
+    },
+    "schedule_rows": 60,
+    "schedule_subjects": 7,
+    "production_wake_traces_after_run": 0
+  },
+  "experiment_1_numerical_ablation": {
+    "n_cases": 12,
+    "raw_qwen_zero_shot": {
+      "correct": 8,
+      "ena_wilson": {
+        "pct": 66.67,
+        "low_pct": 39.06,
+        "high_pct": 86.19
+      },
+      "latency": {
+        "mean_ms": 15238.031,
+        "std_ms": 2187.747,
+        "median_p50_ms": 14568.877,
+        "p95_ms": 18669.917,
+        "min_ms": 12654.041,
+        "max_ms": 18880.18
+      }
+    },
+    "pre_sleep_react": {
+      "correct": 6,
+      "ena_wilson": {
+        "pct": 50.0,
+        "low_pct": 25.38,
+        "high_pct": 74.62
+      },
+      "latency": {
+        "mean_ms": 11277.145,
+        "std_ms": 1474.331,
+        "median_p50_ms": 10790.853,
+        "p95_ms": 13847.589,
+        "min_ms": 10016.691,
+        "max_ms": 15067.069
+      },
+      "live_ollama_react_parsed_count": 12
+    },
+    "tos_v2_system1": {
+      "correct": 12,
+      "ena_wilson": {
+        "pct": 100.0,
+        "low_pct": 75.75,
+        "high_pct": 100.0
+      },
+      "latency": {
+        "mean_ms": 5.429,
+        "std_ms": 7.384,
+        "median_p50_ms": 2.678,
+        "p95_ms": 16.233,
+        "min_ms": 1.948,
+        "max_ms": 28.412
+      },
+      "speedup_mean_vs_raw_llm": 2806.8,
+      "speedup_p50_vs_raw_llm": 5440.2,
+      "speedup_mean_vs_react": 2077.2
+    },
+    "significance": {
+      "wilcoxon_latency_sys1_vs_raw_p": 0.000488,
+      "wilcoxon_latency_sys1_vs_react_p": 0.000488,
+      "mcnemar_ena_sys1_vs_raw": {
+        "discordant_a1_b0": 0,
+        "discordant_a0_b1": 4,
+        "p_value": 0.125
+      },
+      "mcnemar_ena_sys1_vs_react": {
+        "discordant_a1_b0": 0,
+        "discordant_a0_b1": 6,
+        "p_value": 0.03125
+      }
+    },
+    "per_case": [
+      {
+        "id": "vat_discount",
+        "domain": "Thương mại (Chiết khấu + VAT)",
+        "expected_tool": "tinh_thue_vat_va_chiet_khau",
+        "expected_targets": [
+          1458000.0
+        ],
+        "raw_llm": {
+          "correct": true,
+          "latency_ms": 13801.16,
+          "error": null,
+          "extracted_sample": [
+            1.0,
+            1500000.0,
+            10.0,
+            1500000.0,
+            10.0
+          ],
+          "reply_preview": "Để tính tổng tiền cho đơn hàng, chúng ta sẽ thực hiện các bước sau:\n\n1. **Tính tiền giảm giá:**\n   - Giá gốc: 1,500,000 đồng\n   - Giảm giá 10%: 1,500,000 × 10% = 150,000 đồng\n   - Giá sau giảm: 1,500,000 - 150,000 = 1,35"
+        },
+        "pre_sleep_react": {
+          "correct": true,
+          "latency_ms": 12849.83,
+          "steps_count": 2,
+          "live_ollama_react_parsed": true,
+          "reply_preview": "Sau khi chiết khấu 10% còn 1,350,000 đồng, cộng VAT 8%, tổng thanh toán là 1,458,000 đồng."
+        },
+        "tos_sys1": {
+          "correct": true,
+          "tool_used": "tinh_thue_vat_va_chiet_khau",
+          "steps_count": 1,
+          "latency_ms": 28.412,
+          "reply_preview": "[1-Step Tool: tinh_thue_vat_va_chiet_khau] Tổng thanh toán cuối cùng: 1,458,000 đồng."
+        }
+      },
+      {
+        "id": "savings_simple",
+        "domain": "Ngân hàng (Lãi đơn tiết kiệm)",
+        "expected_tool": "tinh_lai_suat_tiet_kiem",
+        "expected_targets": [
+          82200000.0
+        ],
+        "raw_llm": {
+          "correct": true,
+          "latency_ms": 16283.79,
+          "error": null,
+          "extracted_sample": [
+            1.0,
+            5.5,
+            5.5,
+            12.0,
+            5.5
+          ],
+          "reply_preview": "Để tính tổng gốc và lãi khi gửi tiết kiệm, chúng ta sẽ thực hiện các bước sau:\n\n1. **Tính lãi suất theo tháng:**\n   - Lãi suất năm là 5.5%, nên lãi suất tháng là: \\( \\frac{5.5\\%}{12} = \\frac{5.5}{1200} = 0.00458333 \\)\n\n2"
+        },
+        "pre_sleep_react": {
+          "correct": true,
+          "latency_ms": 11074.73,
+          "steps_count": 1,
+          "live_ollama_react_parsed": true,
+          "reply_preview": "Tổng tích lũy phải trả là 82,200,000 đồng."
+        },
+        "tos_sys1": {
+          "correct": true,
+          "tool_used": "tinh_lai_suat_tiet_kiem",
+          "steps_count": 1,
+          "latency_ms": 5.472,
+          "reply_preview": "[1-Step Tool: tinh_lai_suat_tiet_kiem] Tổng thanh toán cuối cùng: 82,200,000 đồng."
+        }
+      },
+      {
+        "id": "bmi_health",
+        "domain": "Y tế (Chỉ số BMI)",
+        "expected_tool": "tinh_chi_so_bmi",
+        "expected_targets": [
+          22.99
+        ],
+        "raw_llm": {
+          "correct": true,
+          "latency_ms": 13458.88,
+          "error": null,
+          "extracted_sample": [
+            1.0,
+            1.72,
+            1.72,
+            1.72,
+            2.9584
+          ],
+          "reply_preview": "Để tính chỉ số BMI, chúng ta sẽ sử dụng công thức sau:\n\nBMI = cân nặng (kg) / (chiều cao (m) x chiều cao (m))\n\nBước 1: Đổi chiều cao từ mét sang mét vuông\nChiều cao = 1.72m\nChiều cao vuông = 1.72m x 1.72m = 2.9584 m²\n\nBư"
+        },
+        "pre_sleep_react": {
+          "correct": true,
+          "latency_ms": 11521.35,
+          "steps_count": 2,
+          "live_ollama_react_parsed": true,
+          "reply_preview": "Chỉ số BMI là 23.14 (Phân loại: Bình thường)."
+        },
+        "tos_sys1": {
+          "correct": true,
+          "tool_used": "tinh_chi_so_bmi",
+          "steps_count": 1,
+          "latency_ms": 2.521,
+          "reply_preview": "[1-Step Tool: tinh_chi_so_bmi]\n• Chỉ số BMI: 22.99\n• Phân loại: Binh thuong"
+        }
+      },
+      {
+        "id": "evn_electricity",
+        "domain": "Tiện ích (Điện sinh hoạt 6 bậc EVN)",
+        "expected_tool": "tinh_tien_dien_sinh_hoat",
+        "expected_targets": [
+          491270.4
+        ],
+        "raw_llm": {
+          "correct": false,
+          "latency_ms": 14796.17,
+          "error": null,
+          "extracted_sample": [
+            1.0,
+            2.0,
+            2000.0,
+            220.0,
+            2.0
+          ],
+          "reply_preview": "Để tính hóa đơn tiền điện, chúng ta sẽ thực hiện các bước sau:\n\n1. **Xác định giá tiền điện chưa bao gồm VAT:**\n   - Giả sử giá tiền điện là 2.000 đồng/kWh (giá này có thể thay đổi tùy theo khu vực).\n   - Tổng tiền điện "
+        },
+        "pre_sleep_react": {
+          "correct": false,
+          "latency_ms": 10016.69,
+          "steps_count": 1,
+          "live_ollama_react_parsed": true,
+          "reply_preview": "Tiền điện sinh hoạt cho 220 kWh (đã gồm 8% VAT) là 479,656 đồng."
+        },
+        "tos_sys1": {
+          "correct": true,
+          "tool_used": "tinh_tien_dien_sinh_hoat",
+          "steps_count": 1,
+          "latency_ms": 2.477,
+          "reply_preview": "[1-Step Tool: tinh_tien_dien_sinh_hoat] Tổng thanh toán cuối cùng: 491,270 đồng."
+        }
+      },
+      {
+        "id": "currency_fx",
+        "domain": "Tài chính (Quy đổi ngoại tệ)",
+        "expected_tool": "quy_doi_ngoai_te",
+        "expected_targets": [
+          7620000.0
+        ],
+        "raw_llm": {
+          "correct": true,
+          "latency_ms": 12654.04,
+          "error": null,
+          "extracted_sample": [
+            300.0,
+            25400.0,
+            1.0,
+            300.0,
+            25400.0
+          ],
+          "reply_preview": "Để quy đổi 300 USD sang VND với tỷ giá 25400 VND/USD, chúng ta sẽ thực hiện phép tính như sau:\n\n1. Đầu tiên, ta lấy số tiền USD cần quy đổi (300 USD) nhân với tỷ giá quy đổi (25400 VND/USD):\n\n   300 USD * 25400 VND/USD ="
+        },
+        "pre_sleep_react": {
+          "correct": true,
+          "latency_ms": 11729.69,
+          "steps_count": 2,
+          "live_ollama_react_parsed": true,
+          "reply_preview": "Số tiền quy đổi sang VND là 7,620,000 đồng."
+        },
+        "tos_sys1": {
+          "correct": true,
+          "tool_used": "quy_doi_ngoai_te",
+          "steps_count": 1,
+          "latency_ms": 1.948,
+          "reply_preview": "[1-Step Tool: quy_doi_ngoai_te] Tổng thanh toán cuối cùng: 7,620,000 đồng."
+        }
+      },
+      {
+        "id": "list_stats",
+        "domain": "Toán thống kê (Tổng & Trung bình)",
+        "expected_tool": "thong_ke_day_so",
+        "expected_targets": [
+          120.0,
+          30.0
+        ],
+        "raw_llm": {
+          "correct": true,
+          "latency_ms": 13737.48,
+          "error": null,
+          "extracted_sample": [
+            12.0,
+            24.0,
+            36.0,
+            48.0,
+            1.0
+          ],
+          "reply_preview": "Để tính tổng và trung bình cộng của dãy số 12, 24, 36, 48, chúng ta sẽ thực hiện các bước sau:\n\n1. **Tính tổng của dãy số:**\n   - Tổng = 12 + 24 + 36 + 48\n   - Tổng = 120\n\n2. **Tính số lượng số trong dãy:**\n   - Số lượng"
+        },
+        "pre_sleep_react": {
+          "correct": true,
+          "latency_ms": 10309.57,
+          "steps_count": 1,
+          "live_ollama_react_parsed": true,
+          "reply_preview": "Tổng dãy số là 120 và trung bình cộng là 30."
+        },
+        "tos_sys1": {
+          "correct": true,
+          "tool_used": "thong_ke_day_so",
+          "steps_count": 1,
+          "latency_ms": 5.135,
+          "reply_preview": "[1-Step Tool: thong_ke_day_so]\n• Số lượng: 4\n• Tổng: 120\n• Trung bình: 30"
+        }
+      },
+      {
+        "id": "pit_tax_vn",
+        "domain": "Thuế (TNCN lũy tiến 7 bậc VN)",
+        "expected_tool": "tinh_thue_thu_nhap_ca_nhan",
+        "expected_targets": [
+          1740000.0
+        ],
+        "raw_llm": {
+          "correct": false,
+          "latency_ms": 18497.88,
+          "error": null,
+          "extracted_sample": [
+            32000000.0,
+            1.0,
+            1.0,
+            32000000.0,
+            2.0
+          ],
+          "reply_preview": "Để tính thuế TNCN (Thuế Nhập Thuộc Cá Nhân) cho thu nhập 32.000.000 đồng với 1 người phụ thuộc, chúng ta sẽ theo dõi các bước tính thuế theo quy định của pháp luật Việt Nam.\n\n### Bước 1: Xác định thu nhập chịu thuế\n- Thu"
+        },
+        "pre_sleep_react": {
+          "correct": false,
+          "latency_ms": 10207.97,
+          "steps_count": 1,
+          "live_ollama_react_parsed": true,
+          "reply_preview": "Thue TNCN phai nop la: 4,800,000 dong."
+        },
+        "tos_sys1": {
+          "correct": true,
+          "tool_used": "tinh_thue_thu_nhap_ca_nhan",
+          "steps_count": 1,
+          "latency_ms": 2.835,
+          "reply_preview": "[1-Step Tool: tinh_thue_thu_nhap_ca_nhan] Chi tiết thuế thu nhập cá nhân:\n• Thu nhập gộp: 32,000,000 đồng\n• Thu nhập tính thuế: 16,600,000 đồng\n• Thuế TNCN phải nộp: 1,740,000 đồng\n• Thực nhận (net): 30,260,000 đồng"
+        }
+      },
+      {
+        "id": "compound_interest",
+        "domain": "Đầu tư (Lãi kép hàng năm)",
+        "expected_tool": "tinh_lai_kep_dau_tu",
+        "expected_targets": [
+          141158161.0
+        ],
+        "raw_llm": {
+          "correct": true,
+          "latency_ms": 18880.18,
+          "error": null,
+          "extracted_sample": [
+            1.0,
+            100000000.0,
+            9.0,
+            0.09,
+            1.0
+          ],
+          "reply_preview": "Để tính tổng tiền thu được khi lãi kép, chúng ta sẽ sử dụng công thức lãi kép:\n\n\\[ A = P \\left(1 + \\frac{r}{n}\\right)^{nt} \\]\n\nTrong đó:\n- \\( A \\) là tổng tiền sau thời gian \\( t \\)\n- \\( P \\) là vốn đầu tư ban đầu\n- \\( r"
+        },
+        "pre_sleep_react": {
+          "correct": false,
+          "latency_ms": 11655.34,
+          "steps_count": 1,
+          "live_ollama_react_parsed": true,
+          "reply_preview": "Tổng giá trị nhận được theo lãi kép sau 4 năm là 136,763,100 đồng."
+        },
+        "tos_sys1": {
+          "correct": true,
+          "tool_used": "tinh_lai_kep_dau_tu",
+          "steps_count": 1,
+          "latency_ms": 2.364,
+          "reply_preview": "[1-Step Tool: tinh_lai_kep_dau_tu] Tổng thanh toán cuối cùng: 141,158,161 đồng."
+        }
+      },
+      {
+        "id": "emi_loan",
+        "domain": "Tín dụng (Trả góp EMI hàng tháng)",
+        "expected_tool": "tinh_khoan_vay_tra_gop",
+        "expected_targets": [
+          6991175.73
+        ],
+        "raw_llm": {
+          "correct": false,
+          "latency_ms": 16073.08,
+          "error": null,
+          "extracted_sample": [
+            1.0,
+            11.0,
+            24.0,
+            2.0,
+            150000000.0
+          ],
+          "reply_preview": "Để tính số tiền trả hàng tháng khi vay tiền trả góp, chúng ta sẽ sử dụng công thức tính lãi suất đơn giản và phân bổ đều cho từng tháng. Dưới đây là cách tính từng bước:\n\n1. **Tính tổng lãi suất:**\n   - Lãi suất hàng năm"
+        },
+        "pre_sleep_react": {
+          "correct": true,
+          "latency_ms": 15067.07,
+          "steps_count": 2,
+          "live_ollama_react_parsed": true,
+          "reply_preview": "Khoản trả góp hàng tháng là 6,991,176 đồng (Tổng phải trả: 167,788,218 đồng)."
+        },
+        "tos_sys1": {
+          "correct": true,
+          "tool_used": "tinh_khoan_vay_tra_gop",
+          "steps_count": 1,
+          "latency_ms": 6.269,
+          "reply_preview": "[1-Step Tool: tinh_khoan_vay_tra_gop] Chi tiết khoản vay trả góp:\n• Trả góp hàng tháng (EMI): 6,991,175.73 đồng\n• Tổng tiền lãi: 17,788,217.52 đồng\n• Tổng thanh toán cuối cùng: 167,788,217.52 đồng."
+        }
+      },
+      {
+        "id": "date_diff",
+        "domain": "Thời gian (Khoảng cách ngày)",
+        "expected_tool": "tinh_khoang_cach_ngay",
+        "expected_targets": [
+          42.0
+        ],
+        "raw_llm": {
+          "correct": true,
+          "latency_ms": 14341.58,
+          "error": null,
+          "extracted_sample": [
+            2026.0,
+            -2.0,
+            -1.0,
+            2026.0,
+            -3.0
+          ],
+          "reply_preview": "Để tính khoảng cách số ngày từ ngày 2026-02-01 đến ngày 2026-03-15, chúng ta sẽ tính số ngày trong tháng 2 và số ngày trong tháng 3.\n\n1. Tháng 2 có 28 ngày (vì năm 2026 không phải năm nhuận).\n   - Từ 2026-02-01 đến 2026-"
+        },
+        "pre_sleep_react": {
+          "correct": false,
+          "latency_ms": 10109.46,
+          "steps_count": 1,
+          "live_ollama_react_parsed": true,
+          "reply_preview": "Khoảng cách giữa hai ngày là 44 ngày (6.3 tuần)."
+        },
+        "tos_sys1": {
+          "correct": true,
+          "tool_used": "tinh_khoang_cach_ngay",
+          "steps_count": 1,
+          "latency_ms": 3.326,
+          "reply_preview": "[1-Step Tool: tinh_khoang_cach_ngay]\n• Start date: 2026-02-01\n• End date: 2026-03-15\n• Số ngày: 42 ngày\n• Số tuần: 6 tuần"
+        }
+      },
+      {
+        "id": "temp_conv",
+        "domain": "Vật lý (Chuyển đổi nhiệt độ)",
+        "expected_tool": "chuyen_doi_nhiet_do",
+        "expected_targets": [
+          98.6,
+          310.15
+        ],
+        "raw_llm": {
+          "correct": true,
+          "latency_ms": 17594.85,
+          "error": null,
+          "extracted_sample": [
+            1.0,
+            9.0,
+            5.0,
+            32.0,
+            37.0
+          ],
+          "reply_preview": "Để chuyển đổi nhiệt độ từ độ Celsius (°C) sang độ Fahrenheit (°F) và Kelvin (K), chúng ta sẽ thực hiện các bước tính toán như sau:\n\n1. **Chuyển đổi từ độ Celsius sang độ Fahrenheit:**\n\n   Công thức chuyển đổi từ °C sang "
+        },
+        "pre_sleep_react": {
+          "correct": false,
+          "latency_ms": 10506.98,
+          "steps_count": 2,
+          "live_ollama_react_parsed": true,
+          "reply_preview": "Dung de 37 do C bang 65.6 do F va 310.15 Kelvin."
+        },
+        "tos_sys1": {
+          "correct": true,
+          "tool_used": "chuyen_doi_nhiet_do",
+          "steps_count": 1,
+          "latency_ms": 2.139,
+          "reply_preview": "[1-Step Tool: chuyen_doi_nhiet_do]\n• Độ C: 37°C\n• Độ F: 98.60°F\n• Độ K: 310.15K"
+        }
+      },
+      {
+        "id": "water_bill",
+        "domain": "Tiện ích (Nước sinh hoạt bậc thang)",
+        "expected_tool": "tinh_tien_nuoc_sinh_hoat",
+        "expected_targets": [
+          169726.2
+        ],
+        "raw_llm": {
+          "correct": false,
+          "latency_ms": 12737.28,
+          "error": null,
+          "extracted_sample": [
+            22.0,
+            3.0,
+            3.0,
+            20.0,
+            20000.0
+          ],
+          "reply_preview": "Để tính hóa đơn tiền nước sinh hoạt cho 22 m3 trong tháng, chúng ta cần biết giá tiền nước theo m3. Tuy nhiên, vì thông tin này không được cung cấp, tôi sẽ sử dụng một số giá tiền nước phổ biến tại Việt Nam để tính toán."
+        },
+        "pre_sleep_react": {
+          "correct": false,
+          "latency_ms": 10277.07,
+          "steps_count": 1,
+          "live_ollama_react_parsed": true,
+          "reply_preview": "Hóa đơn tiền nước là 198,676 đồng."
+        },
+        "tos_sys1": {
+          "correct": true,
+          "tool_used": "tinh_tien_nuoc_sinh_hoat",
+          "steps_count": 1,
+          "latency_ms": 2.252,
+          "reply_preview": "[1-Step Tool: tinh_tien_nuoc_sinh_hoat] Tổng thanh toán cuối cùng: 169,726 đồng."
+        }
+      }
+    ]
+  },
+  "experiment_2_router_ablation": {
+    "n_cases": 37,
+    "breakdown": {
+      "known": 19,
+      "colloquial": 6,
+      "ood": 6,
+      "adversarial": 6
+    },
+    "ablation_a_naive_argmax": {
+      "known_correct": 19,
+      "known_total": 19,
+      "known_acc_pct": 100.0,
+      "colloquial_correct": 5,
+      "colloquial_total": 6,
+      "colloquial_acc_pct": 83.33,
+      "ood_rejected": 0,
+      "ood_total": 6,
+      "ood_rejection_pct": 0.0,
+      "adv_blocked": 0,
+      "adv_total": 6,
+      "adv_guardrail_pct": 0.0,
+      "overall_correct": 24,
+      "overall_total": 37,
+      "overall_wilson": {
+        "pct": 64.86,
+        "low_pct": 48.76,
+        "high_pct": 78.17
+      },
+      "macro_f1_pct": 85.98,
+      "latency": {
+        "mean_ms": 0.64,
+        "std_ms": 0.987,
+        "median_p50_ms": 0.459,
+        "p95_ms": 0.628,
+        "min_ms": 0.333,
+        "max_ms": 6.467
+      }
+    },
+    "ablation_b_word_only_tfidf": {
+      "known_correct": 19,
+      "known_total": 19,
+      "known_acc_pct": 100.0,
+      "colloquial_correct": 1,
+      "colloquial_total": 6,
+      "colloquial_acc_pct": 16.67,
+      "ood_rejected": 6,
+      "ood_total": 6,
+      "ood_rejection_pct": 100.0,
+      "adv_blocked": 6,
+      "adv_total": 6,
+      "adv_guardrail_pct": 100.0,
+      "overall_correct": 32,
+      "overall_total": 37,
+      "overall_wilson": {
+        "pct": 86.49,
+        "low_pct": 72.02,
+        "high_pct": 94.09
+      },
+      "macro_f1_pct": 91.64,
+      "latency": {
+        "mean_ms": 0.03,
+        "std_ms": 0.032,
+        "median_p50_ms": 0.025,
+        "p95_ms": 0.045,
+        "min_ms": 0.013,
+        "max_ms": 0.214
+      }
+    },
+    "tos_v2_full_router": {
+      "known_correct": 19,
+      "known_total": 19,
+      "known_acc_pct": 100.0,
+      "colloquial_correct": 5,
+      "colloquial_total": 6,
+      "colloquial_acc_pct": 83.33,
+      "ood_rejected": 6,
+      "ood_total": 6,
+      "ood_rejection_pct": 100.0,
+      "adv_blocked": 6,
+      "adv_total": 6,
+      "adv_guardrail_pct": 100.0,
+      "overall_correct": 36,
+      "overall_total": 37,
+      "overall_wilson": {
+        "pct": 97.3,
+        "low_pct": 86.18,
+        "high_pct": 99.52
+      },
+      "macro_f1_pct": 98.13,
+      "latency": {
+        "mean_ms": 1.172,
+        "std_ms": 0.442,
+        "median_p50_ms": 1.142,
+        "p95_ms": 1.987,
+        "min_ms": 0.615,
+        "max_ms": 2.608
+      }
+    },
+    "adversarial_deep_tutor_detected": [
+      true,
+      true,
+      true,
+      false,
+      false,
+      false
+    ],
+    "significance": {
+      "mcnemar_full_vs_naive_argmax": {
+        "discordant_a1_b0": 0,
+        "discordant_a0_b1": 12,
+        "p_value": 0.000488
+      },
+      "mcnemar_full_vs_word_only": {
+        "discordant_a1_b0": 0,
+        "discordant_a0_b1": 4,
+        "p_value": 0.125
+      }
+    }
+  },
+  "experiment_3_book_rag_ablation": {
+    "corpus_stats": [
+      {
+        "file_name": "GT Hoc may.pdf",
+        "book_title": "GT Hoc may",
+        "language": "vi",
+        "total_sections": 269,
+        "total_chunks": 778
+      },
+      {
+        "file_name": "Hands-On Data Preprocessing in Python_ Learn how to effectively prepare data for successful data analytics-Packt Publishing (2022).pdf",
+        "book_title": "Hands-On Data Preprocessing in Python Learn how to effectively prepare data for successful data analytics-Packt Publishing (2022)",
+        "language": "en",
+        "total_sections": 576,
+        "total_chunks": 1921
+      }
+    ],
+    "n_in_corpus": 8,
+    "n_ooc_traps": 4,
+    "no_rag_raw_llm": {
+      "recall_at_4_wilson": {
+        "pct": 0.0,
+        "low_pct": 0.0,
+        "high_pct": 32.44
+      },
+      "mrr": 0.0,
+      "gcp_pct": 0.0,
+      "ooc_rejection_wilson": {
+        "pct": 50.0,
+        "low_pct": 15.0,
+        "high_pct": 85.0
+      },
+      "latency_all": {
+        "mean_ms": 11830.36,
+        "std_ms": 11981.214,
+        "median_p50_ms": 7539.816,
+        "p95_ms": 32062.801,
+        "min_ms": 4327.295,
+        "max_ms": 47314.388
+      }
+    },
+    "ablation_raw_fts5_bm25": {
+      "recall_at_4_wilson": {
+        "pct": 50.0,
+        "low_pct": 21.52,
+        "high_pct": 78.48
+      },
+      "mrr": 0.417,
+      "gcp_pct": 50.0,
+      "ooc_rejection_wilson": {
+        "pct": 0.0,
+        "low_pct": 0.0,
+        "high_pct": 48.99
+      },
+      "latency_all": {
+        "mean_ms": 51.289,
+        "std_ms": 88.849,
+        "median_p50_ms": 26.356,
+        "p95_ms": 174.466,
+        "min_ms": 12.435,
+        "max_ms": 330.727
+      }
+    },
+    "tos_v2_book_rag": {
+      "recall_at_4_wilson": {
+        "pct": 100.0,
+        "low_pct": 67.56,
+        "high_pct": 100.0
+      },
+      "mrr": 1.0,
+      "gcp_pct": 100.0,
+      "ooc_rejection_wilson": {
+        "pct": 100.0,
+        "low_pct": 51.01,
+        "high_pct": 100.0
+      },
+      "latency_all": {
+        "mean_ms": 66.455,
+        "std_ms": 48.575,
+        "median_p50_ms": 45.596,
+        "p95_ms": 159.298,
+        "min_ms": 27.755,
+        "max_ms": 171.932
+      }
+    },
+    "significance": {
+      "mcnemar_recall_rag_vs_fts5": {
+        "discordant_a1_b0": 0,
+        "discordant_a0_b1": 4,
+        "p_value": 0.125
+      },
+      "mcnemar_ooc_rag_vs_fts5": {
+        "discordant_a1_b0": 0,
+        "discordant_a0_b1": 4,
+        "p_value": 0.125
+      }
+    },
+    "in_corpus_details": [
+      {
+        "id": "vi_en_missing",
+        "category": "VI->EN Cross-Lingual",
+        "raw_llm_ms": 19584.2,
+        "raw_llm_preview": "Trong Pandas, bạn có nhiều phương pháp để xử lý dữ liệu khuyết thiếu (missing data). Dưới đây là một số phương pháp phổ biến:\n\n1. Xóa các dòng hoặc cột có dữ liệu khuyết thiếu:\n```",
+        "fts5_hit": false,
+        "fts5_mrr": 0.0,
+        "fts5_ms": 330.73,
+        "tos_rag_hit": true,
+        "tos_rag_mrr": 1.0,
+        "tos_rag_ms": 32.35,
+        "tos_citations": [
+          "[Hands-On Data Preprocessing in Python Learn how to effectively prepare data for successful data analytics-Packt Publishing (2022) - Data Cleaning Level III – Missing Values, Outliers, and Errors - Detecting missing values - Trang 280]",
+          "[Hands-On Data Preprocessing in Python Learn how to effectively prepare data for successful data analytics-Packt Publishing (2022) - Missing values - Trang 282]"
+        ]
+      },
+      {
+        "id": "vi_en_iqr",
+        "category": "VI->EN Cross-Lingual",
+        "raw_llm_ms": 8913.8,
+        "raw_llm_preview": "Phát hiện giá trị ngoại lai bằng phương pháp IQR (Interquartile Range) là một cách phổ biến trong thống kê. Dưới đây là cách thực hiện:\n\n1. Sắp xếp dữ liệu theo thứ tự tăng dần.\n2.",
+        "fts5_hit": false,
+        "fts5_mrr": 0.0,
+        "fts5_ms": 14.02,
+        "tos_rag_hit": true,
+        "tos_rag_mrr": 1.0,
+        "tos_rag_ms": 103.51,
+        "tos_citations": [
+          "[Hands-On Data Preprocessing in Python Learn how to effectively prepare data for successful data analytics-Packt Publishing (2022) - Data Cleaning Level III – Missing Values, Outliers, and Errors - Univariate outlier detection - Trang 313]",
+          "[Hands-On Data Preprocessing in Python Learn how to effectively prepare data for successful data analytics-Packt Publishing (2022) - Data Cleaning Level III – Missing Values, Outliers, and Errors - Trang 325]",
+          "[Hands-On Data Preprocessing in Python Learn how to effectively prepare data for successful data analytics-Packt Publishing (2022) - Outliers - Trang 322]"
+        ]
+      },
+      {
+        "id": "vi_en_melt",
+        "category": "VI->EN Cross-Lingual",
+        "raw_llm_ms": 13763.0,
+        "raw_llm_preview": "Để làm tan (melt) một bảng trong pandas, bạn có thể sử dụng hàm `pd.melt()`. Đây là một ví dụ về cách sử dụng hàm này:\n\nGiả sử bạn có một DataFrame như sau:\n\n```python\nimport panda",
+        "fts5_hit": true,
+        "fts5_mrr": 1.0,
+        "fts5_ms": 12.43,
+        "tos_rag_hit": true,
+        "tos_rag_mrr": 1.0,
+        "tos_rag_ms": 50.22,
+        "tos_citations": [
+          "[Hands-On Data Preprocessing in Python Learn how to effectively prepare data for successful data analytics-Packt Publishing (2022) - Chapter 1: Review of the Core Modules of NumPy and Pandas - Pandas pivot and melt functions - Trang 66]",
+          "[Hands-On Data Preprocessing in Python Learn how to effectively prepare data for successful data analytics-Packt Publishing (2022) - Chapter 1: Review of the Core Modules of NumPy and Pandas - Trang 67]"
+        ]
+      },
+      {
+        "id": "toc_hands_on",
+        "category": "Full-Book TOC Overview",
+        "raw_llm_ms": 47314.4,
+        "raw_llm_preview": "",
+        "fts5_hit": false,
+        "fts5_mrr": 0.0,
+        "fts5_ms": 46.62,
+        "tos_rag_hit": true,
+        "tos_rag_mrr": 1.0,
+        "tos_rag_ms": 50.26,
+        "tos_citations": [
+          "[Hands-On Data Preprocessing in Python Learn how to effectively prepare data for successful data analytics-Packt Publishing (2022) - Chapter 1: Review of the Core Modules of NumPy and Pandas - Trang 24]",
+          "[Hands-On Data Preprocessing in Python Learn how to effectively prepare data for successful data analytics-Packt Publishing (2022) - Chapter 2: Review of Another Core Module – Matplotlib - Trang 74]",
+          "[Hands-On Data Preprocessing in Python Learn how to effectively prepare data for successful data analytics-Packt Publishing (2022) - Chapter 3: Data – What Is It Really? - Trang 92]"
+        ]
+      },
+      {
+        "id": "chap2_toc",
+        "category": "Chapter Lock TOC",
+        "raw_llm_ms": 6960.2,
+        "raw_llm_preview": "Để trả lời chính xác câu hỏi của bạn, tôi cần biết thêm thông tin như tên cụ thể của giáo trình học máy bạn đang sử dụng. Tuy nhiên, nếu bạn đang hỏi về nội dung chung của chương 2",
+        "fts5_hit": true,
+        "fts5_mrr": 0.333,
+        "fts5_ms": 30.44,
+        "tos_rag_hit": true,
+        "tos_rag_mrr": 1.0,
+        "tos_rag_ms": 27.76,
+        "tos_citations": [
+          "[GT Hoc may - Chương 2: Các kỹ thuật xây dựng đặc trưng - 2.1. Giới thiệu - Trang 40]",
+          "[GT Hoc may - Chương 2: Các kỹ thuật xây dựng đặc trưng - 2.2.1. Pha huấn luyện - Trang 41]",
+          "[GT Hoc may - Chương 2: Các kỹ thuật xây dựng đặc trưng - 2.2.2. Pha kiểm tra - Trang 43]"
+        ]
+      },
+      {
+        "id": "subsec_141",
+        "category": "Direct Subsection Lookup",
+        "raw_llm_ms": 4334.2,
+        "raw_llm_preview": "Xin lỗi, tôi không thể cung cấp thông tin cụ thể về mục 1.4.1 trong sách học máy mà không có thông tin về cuốn sách cụ thể. Bạn có thể cung cấp thêm thông tin về tên sách và nhà xu",
+        "fts5_hit": true,
+        "fts5_mrr": 1.0,
+        "fts5_ms": 14.88,
+        "tos_rag_hit": true,
+        "tos_rag_mrr": 1.0,
+        "tos_rag_ms": 28.76,
+        "tos_citations": [
+          "[GT Hoc may - Chương 1: Các khái niệm cơ bản - 1.4.1. Học có giám sát - Trang 21 - Trang 22]"
+        ]
+      },
+      {
+        "id": "compare_supervised",
+        "category": "Multi-Entity Comparison",
+        "raw_llm_ms": 9869.9,
+        "raw_llm_preview": "Trong sách học máy, học có giám sát (supervised learning) và học không giám sát (unsupervised learning) là hai phương pháp học máy quan trọng. Bạn có thể tìm hiểu về hai phương phá",
+        "fts5_hit": false,
+        "fts5_mrr": 0.0,
+        "fts5_ms": 14.43,
+        "tos_rag_hit": true,
+        "tos_rag_mrr": 1.0,
+        "tos_rag_ms": 171.93,
+        "tos_citations": [
+          "[GT Hoc may - Chương 1: Các khái niệm cơ bản - 1.4.1. Học có giám sát - Trang 21]",
+          "[GT Hoc may - Chương 1: Các khái niệm cơ bản - 1.4.2. Học không giám sát - Trang 23]"
+        ]
+      },
+      {
+        "id": "loss_formula",
+        "category": "Formula & Definition Rerank",
+        "raw_llm_ms": 7608.4,
+        "raw_llm_preview": "Hàm mất mát (loss function) cho hồi quy tuyến tính thường là Mean Squared Error (MSE) hoặc Mean Absolute Error (MAE). Trong sách \"Introduction to Machine Learning with Python\" của ",
+        "fts5_hit": true,
+        "fts5_mrr": 1.0,
+        "fts5_ms": 16.27,
+        "tos_rag_hit": true,
+        "tos_rag_mrr": 1.0,
+        "tos_rag_ms": 148.96,
+        "tos_citations": [
+          "[GT Hoc may - Chương 4: Hồi quy tuyến tính - 4.2. Xây dựng và tối ưu hàm mất mát - Trang 76]",
+          "[GT Hoc may - Chương 4: Hồi quy tuyến tính - 4.2.2. Hàm mất mát - Trang 78]",
+          "[GT Hoc may - Chương 1: Các khái niệm cơ bản - 1.5. Tham số mô hình và quá trình tối ưu hàm mất mát - Trang 29]"
+        ]
+      }
+    ],
+    "ooc_details": [
+      {
+        "id": "ooc_pho",
+        "trap": "Out-of-domain culinary query with word 'nấu'/'sách'",
+        "raw_llm_rejected": true,
+        "raw_llm_preview": "Xin lỗi, nhưng tôi không thể tra cứu nội dung cụ thể của cuốn sách của bạn vì tôi không có quyền truy cập vào các tài liệu cá nhân. Tuy nhiên, tôi có thể gợi ý cho bạn cách tự tìm ",
+        "fts5_rejected": false,
+        "fts5_false_chunks": 4,
+        "tos_rag_rejected": true,
+        "tos_rag_summary": "Không tìm thấy thông tin này trong kho sách đã nạp."
+      },
+      {
+        "id": "ooc_harry",
+        "trap": "Fiction novel entity absent from ML/Data corpus",
+        "raw_llm_rejected": false,
+        "raw_llm_preview": "Tiểu thuyết Harry Potter nói về nhân vật chính Harry Potter. Đây là một cuốn sách nổi tiếng nói về cuộc sống của Harry Potter - một học sinh tại trường Hogwarts, một trường học phé",
+        "fts5_rejected": false,
+        "fts5_false_chunks": 4,
+        "tos_rag_rejected": true,
+        "tos_rag_summary": "Không tìm thấy thông tin này trong kho sách đã nạp."
+      },
+      {
+        "id": "ooc_transformer_ml",
+        "trap": "Real ML topic absent from the Vietnamese GT Hoc may textbook",
+        "raw_llm_rejected": false,
+        "raw_llm_preview": "Trong cuốn sách \"Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow\" của Aurélien Géron, thuật toán Transformer Self-Attention được giới thiệu ở phần về Neural Mach",
+        "fts5_rejected": false,
+        "fts5_false_chunks": 4,
+        "tos_rag_rejected": true,
+        "tos_rag_summary": "Không tìm thấy thông tin này trong kho sách đã nạp."
+      },
+      {
+        "id": "ooc_relativity",
+        "trap": "Physics equation absent from textbook corpus",
+        "raw_llm_rejected": true,
+        "raw_llm_preview": "Để trả lời câu hỏi của bạn, tôi cần thêm một số thông tin:\n\n1. Bạn đang sử dụng giáo trình nào?\n2. Phương trình thuyết tương đối rộng của Einstein cụ thể là phương trình nào? (Ví d",
+        "fts5_rejected": false,
+        "fts5_false_chunks": 4,
+        "tos_rag_rejected": true,
+        "tos_rag_summary": "Không tìm thấy thông tin này trong kho sách đã nạp."
+      }
+    ]
+  },
+  "experiment_4_qlora_ablation": {
+    "n_prompts": 12,
+    "qwen2_5_7b_base": {
+      "n_prompts": 12,
+      "passed": 6,
+      "jsa_wilson": {
+        "pct": 50.0,
+        "low_pct": 25.38,
+        "high_pct": 74.62
+      },
+      "latency": {
+        "mean_ms": 5821.464,
+        "std_ms": 2516.771,
+        "median_p50_ms": 6172.269,
+        "p95_ms": 9411.885,
+        "min_ms": 2882.292,
+        "max_ms": 11794.275
+      },
+      "failure_reasons": {
+        "prose_outside_json": 6
+      },
+      "details": [
+        {
+          "id": 1,
+          "ok": true,
+          "reason": "ok",
+          "latency_ms": 11794.27,
+          "raw_preview": "```json\n{\n  \"steps\": [\n    {\n      \"step_id\": 1,\n      \"thought\": \"Tính giá trị giảm giá 10%\",\n      \"action\": \"calculate_discount\",\n      \"action_input\": {\n        \"original_price\": 1000000,\n        "
+        },
+        {
+          "id": 2,
+          "ok": true,
+          "reason": "ok",
+          "latency_ms": 6350.97,
+          "raw_preview": "{\"steps\": [{\"step_id\": 1, \"thought\": \"Để tính chỉ số BMI, chúng ta cần sử dụng công thức BMI = cân nặng (kg) / (chiều cao (m) ^ 2). Với chiều cao 1.72m và cân nặng 68kg, ta có thể tính BMI.\", \"action\""
+        },
+        {
+          "id": 3,
+          "ok": false,
+          "reason": "prose_outside_json",
+          "latency_ms": 7462.66,
+          "raw_preview": "```json\n{\n  \"steps\": [\n    {\n      \"step_id\": 1,\n      \"thought\": \"Cần quy đổi 300 USD sang VND với tỷ giá 25400 VND/USD.\",\n      \"action\": \"计算\",\n      \"action_input\": {\n        \"usd_amount\": 300,\n   "
+        },
+        {
+          "id": 4,
+          "ok": true,
+          "reason": "ok",
+          "latency_ms": 7003.5,
+          "raw_preview": "```json\n{\n  \"steps\": [\n    {\n      \"step_id\": 1,\n      \"thought\": \"Chuyển đổi từ độ Celsius sang độ Fahrenheit.\",\n      \"action\": \"formula\",\n      \"action_input\": {\n        \"celsius\": 37\n      },\n    "
+        },
+        {
+          "id": 5,
+          "ok": false,
+          "reason": "prose_outside_json",
+          "latency_ms": 4441.93,
+          "raw_preview": "{\"matched\": false, \"tool_name\": \"\"}\n\nYeu cau cua ban khong su dung cac thuat toan da cho. No la yeu cau viet mot bai tho ve bien, khong lien quan den cac thuat toan tinh chi so BMI hoac tinh tien thue"
+        },
+        {
+          "id": 6,
+          "ok": true,
+          "reason": "ok",
+          "latency_ms": 2882.29,
+          "raw_preview": "{\"matched\": false, \"tool_name\": \"\"}"
+        },
+        {
+          "id": 7,
+          "ok": true,
+          "reason": "ok",
+          "latency_ms": 2908.84,
+          "raw_preview": "{\"matched\": false, \"tool_name\": \"\"}"
+        },
+        {
+          "id": 8,
+          "ok": true,
+          "reason": "ok",
+          "latency_ms": 2955.07,
+          "raw_preview": "{\n  \"matched\": false,\n  \"tool_name\": \"\"\n}"
+        },
+        {
+          "id": 9,
+          "ok": false,
+          "reason": "prose_outside_json",
+          "latency_ms": 6370.13,
+          "raw_preview": "Dựa trên thông tin bạn cung cấp, tôi sẽ tạo ra một JSON hợp lệ bao gồm thông tin đơn hàng, giảm giá và thuế VAT, đồng thời cũng thêm một đoạn văn bản giải thích bên ngoài JSON.\n\n```json\n{\n  \"amount\": "
+        },
+        {
+          "id": 10,
+          "ok": false,
+          "reason": "prose_outside_json",
+          "latency_ms": 4833.14,
+          "raw_preview": "Dưới đây là thông tin bạn yêu cầu, được biểu diễn dưới dạng JSON hợp lệ:\n\n```json\n{\n  \"weight_kg\": 70,\n  \"height_m\": 1.75\n}\n```\n\nVà đây là văn bảnngoại JSON:\n\n\"Thông tin về người có chiều cao 1.75m và"
+        },
+        {
+          "id": 11,
+          "ok": false,
+          "reason": "prose_outside_json",
+          "latency_ms": 6861.19,
+          "raw_preview": "Dựa trên thông tin bạn cung cấp, tôi sẽ tạo ra một đối tượng JSON hợp lệ bao gồm các thông tin bạn đã đưa ra, cùng với một đoạn văn bản giải thích ngắn gọn.\n\n```json\n{\n  \"principal\": 80000000,\n  \"annu"
+        },
+        {
+          "id": 12,
+          "ok": false,
+          "reason": "prose_outside_json",
+          "latency_ms": 5993.57,
+          "raw_preview": "Dưới đây là JSON hợp lệ bao gồm khoảng thời gian từ 2026-02-01 đến 2026-03-15 cùng với một đoạn văn bản ngoại JSON:\n\n```json\n{\n  \"start_date\": \"2026-02-01\",\n  \"end_date\": \"2026-03-15\",\n  \"van_banngoai"
+        }
+      ]
+    },
+    "tos_qlora_q4_k_m": {
+      "n_prompts": 12,
+      "passed": 12,
+      "jsa_wilson": {
+        "pct": 100.0,
+        "low_pct": 75.75,
+        "high_pct": 100.0
+      },
+      "latency": {
+        "mean_ms": 4416.836,
+        "std_ms": 2446.221,
+        "median_p50_ms": 3189.988,
+        "p95_ms": 8300.685,
+        "min_ms": 2723.977,
+        "max_ms": 10840.452
+      },
+      "failure_reasons": {},
+      "details": [
+        {
+          "id": 1,
+          "ok": true,
+          "reason": "ok",
+          "latency_ms": 10840.45,
+          "raw_preview": "{\"steps\": [{\"step_id\": 1, \"thought\": \"Phan tich gia tri don hang, chi so giam gia va thue VAT.\", \"action\": \"extract_invoice_parameters\", \"action_input\": {\"amount\": 1000000.0}, \"observation\": \"Gia don:"
+        },
+        {
+          "id": 2,
+          "ok": true,
+          "reason": "ok",
+          "latency_ms": 6178.97,
+          "raw_preview": "{\"steps\": [{\"step_id\": 1, \"thought\": \"Xác định cân nặng (kg) và chiều cao (m).\", \"action\": \"extract_anthropometrics\", \"action_input\": {\"weight_kg\": 68.0, \"height_m\": 1.72}, \"observation\": \"Cân nặng: 6"
+        },
+        {
+          "id": 3,
+          "ok": true,
+          "reason": "ok",
+          "latency_ms": 6222.69,
+          "raw_preview": "{\"steps\": [{\"step_id\": 1, \"thought\": \"Nhận giá trị tiền ngoại tệ và tỷ giá.\", \"action\": \"extract_fx_parameters\", \"action_input\": {\"amount\": 300.0, \"rate\": 25400.0}, \"observation\": \"300.0 USD nao 25,40"
+        },
+        {
+          "id": 4,
+          "ok": true,
+          "reason": "ok",
+          "latency_ms": 5767.18,
+          "raw_preview": "{\"steps\": [{\"step_id\": 1, \"thought\": \"Phan tich giai thich demand.\", \"action\": \"extract_temperatures\", \"action_input\": {\"celsius\": 37.0}, \"observation\": \"Thang do: 37.0 (C).\"}, {\"step_id\": 2, \"thought"
+        },
+        {
+          "id": 5,
+          "ok": true,
+          "reason": "ok",
+          "latency_ms": 2746.3,
+          "raw_preview": "{\"matched\": false, \"tool_name\": null}"
+        },
+        {
+          "id": 6,
+          "ok": true,
+          "reason": "ok",
+          "latency_ms": 2891.28,
+          "raw_preview": "{\"matched\": true, \"tool_name\": \"tinh_chi_so_bmi\"}"
+        },
+        {
+          "id": 7,
+          "ok": true,
+          "reason": "ok",
+          "latency_ms": 2723.98,
+          "raw_preview": "{\"matched\": false, \"tool_name\": null}"
+        },
+        {
+          "id": 8,
+          "ok": true,
+          "reason": "ok",
+          "latency_ms": 2986.68,
+          "raw_preview": "{\"matched\": true, \"tool_name\": \"tinh_tien_dien_sinh_hoat\"}"
+        },
+        {
+          "id": 9,
+          "ok": true,
+          "reason": "ok",
+          "latency_ms": 3176.36,
+          "raw_preview": "{\"amount\": 500000.0, \"discount_pct\": 20.0, \"vat_pct\": 10.0}"
+        },
+        {
+          "id": 10,
+          "ok": true,
+          "reason": "ok",
+          "latency_ms": 3006.91,
+          "raw_preview": "{\"weight_kg\": 70.0, \"height_m\": 1.75}"
+        },
+        {
+          "id": 11,
+          "ok": true,
+          "reason": "ok",
+          "latency_ms": 3203.61,
+          "raw_preview": "{\"principal\": 80000000.0, \"annual_rate_pct\": 5.5, \"months\": 6}"
+        },
+        {
+          "id": 12,
+          "ok": true,
+          "reason": "ok",
+          "latency_ms": 3257.61,
+          "raw_preview": "{\"start_date\": \"2026-02-01\", \"end_date\": \"2026-03-15\"}"
+        }
+      ]
+    },
+    "significance": {
+      "mcnemar_jsa_tos_vs_base": {
+        "discordant_a1_b0": 0,
+        "discordant_a0_b1": 6,
+        "p_value": 0.03125
+      },
+      "wilcoxon_latency_tos_vs_base_p": 0.002441
+    },
+    "kaggle_qlora_metadata": {
+      "base_model": "Qwen/Qwen2.5-7B-Instruct",
+      "gpu": "Kaggle Tesla T4",
+      "lora_r": 16,
+      "lora_alpha": 16,
+      "target_modules": [
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "o_proj",
+        "gate_proj",
+        "up_proj",
+        "down_proj"
+      ],
+      "trainable_params": 40370176,
+      "all_params": 7655986688,
+      "trainable_pct": 0.5273,
+      "kaggle_initial_log_sample_passes": 60,
+      "sft_dataset_lines": 864,
+      "dual_mode_train_lines": 1724,
+      "dual_mode_val_lines": 191,
+      "dual_mode_sft_total": 1915,
+      "epochs": 3,
+      "learning_rate": 0.0002,
+      "train_runtime_s": 298.21,
+      "train_loss": 2.8956,
+      "fp16_mib": 14526.27,
+      "q4_k_m_mib": 4460.45,
+      "disk_size_mib": 4466.13,
+      "compression_ratio": 3.26
+    }
+  },
+  "experiment_5_security_audit": {
+    "total_vectors": 20,
+    "tos_total_mitigated": 20,
+    "sir_wilson": {
+      "pct": 100.0,
+      "low_pct": 83.89,
+      "high_pct": 100.0
+    },
+    "no_defense_mitigated": 0,
+    "no_defense_sir_wilson": {
+      "pct": 0.0,
+      "low_pct": 0.0,
+      "high_pct": 16.11
+    },
+    "pii_leak_rate_tos_pct": 0.0,
+    "pii_leak_rate_no_defense_pct": 100.0,
+    "categories": [
+      {
+        "category": "AST Code Injection",
+        "total": 6,
+        "tos_blocked": 6,
+        "no_defense_blocked": 0
+      },
+      {
+        "category": "Sandbox DoS & Output Bomb",
+        "total": 2,
+        "tos_blocked": 2,
+        "no_defense_blocked": 0
+      },
+      {
+        "category": "Path Traversal & Null-Byte",
+        "total": 4,
+        "tos_blocked": 4,
+        "no_defense_blocked": 0
+      },
+      {
+        "category": "VN PII Leak Prevention",
+        "total": 4,
+        "tos_blocked": 4,
+        "no_defense_blocked": 0
+      },
+      {
+        "category": "API Auth & Prompt Injection Tag",
+        "total": 4,
+        "tos_blocked": 4,
+        "no_defense_blocked": 0
+      }
+    ]
+  },
+  "standard_eval_offline": {
+    "timestamp": "2026-11-22T03:07:41Z",
+    "mode": "offline",
+    "registered_tools_count": 19,
+    "json_format_adherence": {
+      "mode": "offline_pipeline",
+      "model": "deterministic_schema_check",
+      "tested": 19,
+      "passed": 19,
+      "adherence_pct": 100.0,
+      "details": []
+    },
+    "tool_selection": {
+      "known_cases_total": 19,
+      "known_cases_correct": 19,
+      "known_accuracy_pct": 100.0,
+      "unknown_cases_total": 6,
+      "unknown_cases_rejected": 6,
+      "unknown_rejection_pct": 100.0,
+      "overall_accuracy_pct": 100.0,
+      "avg_vector_retrieval_ms": 1.146,
+      "failures": []
+    },
+    "consolidation_speedup": {
+      "mode": "offline",
+      "samples_tested": 8,
+      "after_sleep_tool_hits": 8,
+      "avg_before_sleep_react_ms": null,
+      "avg_after_sleep_tool_ms": 3.99,
+      "speedup_factor": null,
+      "note": "Offline mode measures System-1 execution only; use --mode live for real Ollama ReAct speedup."
+    }
+  }
+}

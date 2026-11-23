@@ -1,0 +1,55 @@
+{
+  "tool_name": "tinh_chi_so_bmi",
+  "intent_signature": "tinh_chi_so_bmi",
+  "description": "Tinh chi so BMI va phan loai the trang co the theo chieu cao can nang.",
+  "parameters_schema": {
+    "type": "object",
+    "properties": {
+      "weight_kg": {
+        "type": "number"
+      },
+      "height_m": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "weight_kg",
+      "height_m"
+    ]
+  },
+  "python_code": "import math\n\ndef tinh_chi_so_bmi(weight_kg: float, height_m: float) -> dict:\n    \"\"\"Tinh chi so BMI theo can nang kg va chieu cao met.\"\"\"\n    h = float(height_m)\n    if h <= 0:\n        raise ValueError(\"Chieu cao phai lon hon 0\")\n    bmi = round(float(weight_kg) / math.pow(h, 2), 2)\n    category = \"Gay\" if bmi < 18.5 else \"Binh thuong\" if bmi < 25.0 else \"Thua can\" if bmi < 30.0 else \"Beo phi\"\n    return {\"bmi\": bmi, \"category\": category}\n",
+  "test_cases": [
+    {
+      "input": {
+        "weight_kg": 78.6,
+        "height_m": 1.83
+      },
+      "expected_output": {
+        "bmi": 23.47,
+        "category": "Binh thuong"
+      }
+    },
+    {
+      "input": {
+        "weight_kg": 80.6,
+        "height_m": 1.69
+      },
+      "expected_output": {
+        "bmi": 28.22,
+        "category": "Thua can"
+      }
+    },
+    {
+      "input": {
+        "weight_kg": 46.6,
+        "height_m": 1.86
+      },
+      "expected_output": {
+        "bmi": 13.47,
+        "category": "Gay"
+      }
+    }
+  ],
+  "created_at": "2026-11-16T15:42:27.363621+00:00",
+  "security_verified": true
+}

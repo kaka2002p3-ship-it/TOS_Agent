@@ -1,0 +1,33 @@
+{
+  "timestamp": "2026-11-22T02:57:21Z",
+  "mode": "offline",
+  "registered_tools_count": 19,
+  "json_format_adherence": {
+    "mode": "offline_pipeline",
+    "model": "deterministic_schema_check",
+    "tested": 19,
+    "passed": 19,
+    "adherence_pct": 100.0,
+    "details": []
+  },
+  "tool_selection": {
+    "known_cases_total": 19,
+    "known_cases_correct": 19,
+    "known_accuracy_pct": 100.0,
+    "unknown_cases_total": 6,
+    "unknown_cases_rejected": 6,
+    "unknown_rejection_pct": 100.0,
+    "overall_accuracy_pct": 100.0,
+    "avg_vector_retrieval_ms": 0.72,
+    "failures": []
+  },
+  "consolidation_speedup": {
+    "mode": "offline",
+    "samples_tested": 8,
+    "after_sleep_tool_hits": 8,
+    "avg_before_sleep_react_ms": null,
+    "avg_after_sleep_tool_ms": 4.472,
+    "speedup_factor": null,
+    "note": "Offline mode measures System-1 execution only; use --mode live for real Ollama ReAct speedup."
+  }
+}

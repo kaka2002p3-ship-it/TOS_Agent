@@ -1,0 +1,25 @@
+# Environment secrets
+.env
+
+# Python / Virtualenvs / Caches
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Large quantized models & LoRA adapters (>100 MB GitHub limit)
+*.gguf
+*.zip
+tos_lora_adapter/
+
+# Local databases, binary indexes & private study PDFs
+data/session_memory.db
+data/books_index.db
+data/books_index.hybrid_cache.pkl
+data/books/*.pdf
+data/wake_traces/*.json
+
+# Temporary upload staging folders
+kaggle_upload/
+kaggle_upload_notebook/

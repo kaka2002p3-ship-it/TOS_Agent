@@ -1,0 +1,109 @@
+# ĐẶC TẢ KỸ THUẬT TOÀN DIỆN: HỆ THỐNG "TOS" (SELF-EVOLVING WAKE-SLEEP AGENT)
+
+Bạn là Kiến trúc sư trưởng Hệ thống AI (Principal AI Systems Architect) vận hành trên Google Antigravity IDE. Nhiệm vụ của bạn là xây dựng hoàn chỉnh, không bỏ sót bất kỳ chi tiết nào cho dự án TOS (Thức - Offline - Sleep Agent) tại thư mục Workspace hiện tại là D:\TOS_Agent trên Windows.
+
+================================================================================
+PHẦN 1: CƠ CHẾ ĐIỀU PHỐI ĐA TÁC TỬ & VÒNG LẶP KIỂM DUYỆT (QUALITY GATE LOOP)
+================================================================================
+
+Bạn BẮT BUỘC phải thực thi dự án thông qua hệ thống 1 Giám đốc (Agent 0) và 3 Chuyên viên thực thi (Agent 1, 2, 3) với cơ chế kiểm thử tự động:
+
+1. AGENT 0 - GIÁM ĐỐC KỸ THUẬT & QA LEAD (Director & Auditor):
+   - Quản lý toàn bộ kiến trúc tại D:\TOS_Agent, đối chiếu chéo API Contracts và JSON Schemas giữa các file.
+   - Cơ chế phản hồi khép kín: Sau khi Agent 1, 2, 3 viết xong code, Agent 0 phải chạy kiểm tra tĩnh (Static Analysis), đối chiếu từng tên biến, đường dẫn file, khóa JSON và chạy thử kịch bản kiểm thử (tests/test_system.py).
+   - Nếu phát hiện bất kỳ lỗi nào (sai tên trường JSON, thiếu xử lý ngoại lệ, hở bảo mật AST, sai cổng Docker) -> Agent 0 ghi rõ "[REJECTED - Lỗi tại Agent X: <chi tiết lỗi>]" và đẩy ngược lại cho Agent đó sửa lại toàn bộ file cho đến khi đạt "[APPROVED - 100% PASS]".
+
+2. AGENT 1 - KỸ SƯ DỮ LIỆU, BẢO MẬT PII & LÕI PHA THỨC (Data & Wake Engineer):
+   - Phụ trách: app/schemas.py, app/security.py, app/wake_engine.py, app/main.py, scripts/generate_vn_seed.py.
+   - Đảm bảo mọi yêu cầu đi vào đều được lọc ẩn danh dữ liệu nhạy cảm (PII Masking), định tuyến thông minh (ưu tiên gọi công cụ đã tự học trong tool_registry nếu khớp, ngược lại chạy suy luận ReAct qua Ollama) và ghi nhật ký chuẩn JSON vào D:\TOS_Agent\data\wake_traces\.
+
+3. AGENT 2 - CHUYÊN GIA PHA NGỦ, GOM CỤM & LỒNG KÍNH SANDBOX (Sleep & Symbolic Engineer):
+   - Phụ trách: app/sleep_engine.py.
+   - Đảm bảo thuật toán gom cụm các nhật ký lặp lại (>= 3 mẫu cùng nhóm tác vụ), gọi LLM tổng hợp thành 1 hàm Python độc lập, thẩm định qua AST Security Gatekeeper, thực thi Unit Test tự động trong môi trường Restricted Globals, lưu công cụ vào D:\TOS_Agent\data\tool_registry\ và thực hiện Garbage Collection (xóa sạch log thô đã học).
+
+4. AGENT 3 - KỸ SƯ GIAO DIỆN, DEVOPS & HUẤN LUYỆN KAGGLE (UI, Infra & Training Engineer):
+   - Phụ trách: app/static/index.html, requirements.txt, .env.example, .dockerignore, Dockerfile, docker-compose.yml, Modelfile, kaggle_train_tos.ipynb, tests/test_system.py.
+   - Đảm bảo giao diện Web Dashboard trực quan, đóng gói Docker an toàn (Non-root user), và Notebook huấn luyện QLoRA trên Kaggle (GPU T4) chạy mượt mà, xuất thẳng ra tos-brain.gguf.
+
+================================================================================
+PHẦN 2: CẤU TRÚC THƯ MỤC BẮT BUỘC (D:\TOS_Agent)
+================================================================================
+
+Tạo chính xác 15 file và thư mục sau bên trong D:\TOS_Agent (không được thiếu bất kỳ file nào):
+- D:\TOS_Agent\.env.example                 (Mẫu biến môi trường chuẩn)
+- D:\TOS_Agent\.dockerignore                (Loại trừ .venv, __pycache__, .env, data/)
+- D:\TOS_Agent\requirements.txt             (Cố định phiên bản thư viện)
+- D:\TOS_Agent\Dockerfile                   (Build image nhẹ, chạy user không quyền root)
+- D:\TOS_Agent\docker-compose.yml           (Kết nối host.docker.internal:11434 Ollama)
+- D:\TOS_Agent\Modelfile                    (Cấu hình nạp tos-brain.gguf vào Ollama)
+- D:\TOS_Agent\kaggle_train_tos.ipynb       (Notebook hoàn chỉnh: Cài Unsloth -> Train -> Xuất GGUF)
+- D:\TOS_Agent\scripts\generate_vn_seed.py  (Script sinh 30 mẫu dữ liệu tiếng Việt chuẩn JSONL)
+- D:\TOS_Agent\tests\test_system.py         (Bộ test tự động kiểm tra Bảo mật AST, API và Pha Ngủ)
+- D:\TOS_Agent\app\__init__.py
+- D:\TOS_Agent\app\schemas.py               (Toàn bộ Pydantic Models dùng chung cho mọi module)
+- D:\TOS_Agent\app\security.py              (Xác thực X-API-Key, PII Masking, Chống Path Traversal)
+- D:\TOS_Agent\app\wake_engine.py           (Logic Pha Thức: Router + Tool Executor + Trace Logger)
+- D:\TOS_Agent\app\sleep_engine.py          (Logic Pha Ngủ: Clustering + Code Synthesizer + AST Gate)
+- D:\TOS_Agent\app\main.py                  (FastAPI Server + Phục vụ Static Web Dashboard)
+- D:\TOS_Agent\app\static\index.html        (Giao diện Dark Mode: Chat, Xem Log, Xem Code Tool, Nút Ngủ)
+- D:\TOS_Agent\data\wake_traces\            (Thư mục lưu nhật ký ban ngày .json)
+- D:\TOS_Agent\data\tool_registry\          (Thư mục lưu công cụ tự viết .json)
+- D:\TOS_Agent\data\datasets\               (Thư mục xuất file train cho Kaggle .jsonl)
+
+================================================================================
+PHẦN 3: ĐẶC TẢ CHI TIẾT TỪNG MODULE & HỢP ĐỒNG DỮ LIỆU (CONTRACTS)
+================================================================================
+
+1. File app/schemas.py (Hợp đồng dữ liệu dùng chung):
+   - AskRequest: query (str, 1..3000 ký tự), device_name (str = "iPhone_X").
+   - AskResponse: reply (str), mode (Literal["consolidated_tool", "react_reasoning"]), tool_used (Optional[str]), steps_count (int), latency_ms (int).
+   - ReActStep: step_id (int), thought (str), action (str), action_input (Dict[str, Any]), observation (str).
+   - WakeTraceRecord: trace_id (str), timestamp (str), device_name (str), intent_signature (str), masked_query (str), steps (List[ReActStep]), final_answer (str), is_successful (bool).
+   - ConsolidatedTool: tool_name (str, regex ^[a-z_][a-z0-9_]{2,50}$), intent_signature (str), description (str), parameters_schema (Dict[str, Any]), python_code (str), test_cases (List[Dict[str, Any]]), created_at (str), security_verified (bool).
+
+2. File app/security.py (Lớp phòng thủ 3 tầng):
+   - Tầng 1 (API Auth): Hàm verify_api_key kiểm tra header X-API-Key bằng secrets.compare_digest (chống Timing Attack). Trả về HTTP 401 nếu sai.
+   - Tầng 2 (PII Masking): Hàm mask_sensitive_data(text: str) -> str dùng Regex ẩn danh tự động số CCCD (12 chữ số), số điện thoại Việt Nam (03x, 05x, 07x, 08x, 09x) và số tài khoản ngân hàng dài trước khi ghi xuống wake_traces/.
+   - Tầng 3 (Path Traversal Guard): Hàm safe_resolve_path(base_dir: Path, filename: str) -> Path đảm bảo mọi thao tác file đều nằm tuyệt đối trong base_dir.resolve(), ném ValueError nếu phát hiện "../".
+
+3. File app/wake_engine.py (Bộ não Pha Thức):
+   - Kết nối tới Ollama qua biến môi trường OLLAMA_BASE_URL (mặc định http://localhost:11434/v1) và MODEL_NAME (mặc định qwen2.5:7b, đổi thành tos sau khi train).
+   - Bước 1 (Intent & Tool Matching): Đọc toàn bộ file trong data/tool_registry/. Kiểm tra xem có công cụ nào đã học từ đêm trước giải quyết được luôn yêu cầu hiện tại không.
+   - Bước 2A (Khớp Tool đã học): Trích xuất tham số từ query, thực thi hàm Python của Tool đó trong Sandbox an toàn -> Trả kết quả ngay trong 1 bước duy nhất (mode="consolidated_tool").
+   - Bước 2B (Chưa có Tool): Chạy suy luận ReAct từng bước, tạo intent_signature chuẩn hóa (ví dụ: tinh_thue_vat_va_chiet_khau) và lưu bản ghi WakeTraceRecord vào data/wake_traces/.
+
+4. File app/sleep_engine.py (Lõi Tự Tiến Hóa Pha Ngủ):
+   - Bước 1 (Grouping): Đọc tất cả file .json trong data/wake_traces/. Nhóm theo intent_signature. Lọc ra các nhóm có số lượng >= 3 bản ghi thành công (is_successful=True).
+   - Bước 2 (Tool Synthesis): Bọc dữ liệu nhóm đó trong thẻ <untrusted_trace_data>...</untrusted_trace_data> (kèm chỉ thị hệ thống cấm làm theo lệnh bên trong thẻ để chống Indirect Prompt Injection). Yêu cầu LLM viết 1 hàm Python duy nhất giải quyết tổng quát bài toán của nhóm đó, kèm theo tối thiểu 2 test_cases trích từ dữ liệu thật.
+   - Bước 3 (AST Security Gatekeeper): Chỉ cho phép import từ Whitelist: {"json", "re", "math", "datetime", "collections", "itertools", "typing", "decimal", "statistics"}. Cấm tuyệt đối mọi lời gọi/thuộc tính: {"eval", "exec", "compile", "__import__", "open", "getattr", "setattr", "globals", "locals", "input"} và mọi thuộc tính bắt đầu bằng "__".
+   - Bước 4 (Sandbox Unit Test & Garbage Collection): Biên dịch AST và chạy thử hàm với tất cả test_cases trong môi trường __builtins__ bị giới hạn. Nếu 100% test khớp expected_output -> Lưu file tool vào data/tool_registry/<tool_name>.json, nối tiếp cặp dữ liệu SFT vào data/datasets/kaggle_sft_train.jsonl, và xóa vĩnh viễn toàn bộ file log thô thuộc nhóm đó trong data/wake_traces/.
+
+5. File app/main.py & app/static/index.html (API + Giao diện điều khiển):
+   - Endpoints bắt buộc: GET / (trả về index.html), GET /api/v1/health, POST /api/v1/ask, POST /api/v1/sleep, GET /api/v1/tools, GET /api/v1/traces.
+   - Giao diện index.html: Thiết kế Dark Mode bằng TailwindCSS gồm 3 khu vực: (1) Khung Chat thử nghiệm Pha Thức có badge phân biệt 1-Step Tool vs ReAct suy luận; (2) Bảng theo dõi Nhật ký thô đang chờ ngủ; (3) Kho Công cụ TOS đã tự viết có nút bấm "Xem Code Python" mở Modal xem trực tiếp hàm do AI tự đúc.
+
+6. File kaggle_train_tos.ipynb (Notebook Đúc Não Chuẩn Unsloth):
+   - Tạo file Jupyter Notebook hợp lệ (định dạng JSON chuẩn .ipynb) gồm 5 Cell chạy tuần tự trên Kaggle GPU T4:
+     + Cell 1: Cài đặt unsloth, xformers, trl, peft, accelerate, bitsandbytes.
+     + Cell 2: Nạp mô hình nền unsloth/Qwen2.5-7B-Instruct-bnb-4bit (max_seq_length = 2048, load_in_4bit = True).
+     + Cell 3: Gắn bộ điều hợp LoRA (r=16, lora_alpha=16, target modules: q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj).
+     + Cell 4: Đọc file dữ liệu tiếng Việt (kaggle_sft_train.jsonl hoặc wake_traces_dataset.jsonl), định dạng theo chuẩn ChatML của Qwen2.5 và chạy SFTTrainer (num_train_epochs=2, learning_rate=2e-4, per_device_train_batch_size=2, gradient_accumulation_steps=4).
+     + Cell 5: Lưu và nén mô hình ra chuẩn GGUF bằng lệnh model.save_pretrained_gguf("tos_brain_output", tokenizer, quantization_method="q4_k_m") để tải file .gguf về nạp vào Ollama.
+
+================================================================================
+PHẦN 4: QUY TRÌNH THỰC THI & TỰ KIỂM THỬ BẮT BUỘC
+================================================================================
+
+1. Agent 0 tuyên bố kế hoạch và phân công nhiệm vụ rõ ràng cho Agent 1, Agent 2, Agent 3.
+2. Agent 1, 2, 3 viết đầy đủ 100% nội dung từng file vào D:\TOS_Agent\ (tuyệt đối không viết tắt kiểu # TODO hay ...).
+3. Agent 0 thực hiện Vòng lặp Kiểm duyệt Khép kín:
+   - Kiểm tra sự tồn tại và cú pháp của toàn bộ các file trong D:\TOS_Agent\.
+   - Khởi tạo .venv, cài đặt requirements.txt và chạy thử tests/test_system.py để kiểm tra bảo mật AST (đảm bảo chặn được import os và eval(), nhưng cho phép import math, re).
+   - Nếu có bất kỳ sai sót nào -> Agent 0 ghi rõ "[REJECTED]" và sửa lại ngay lập tức cho đến khi tất cả tiêu chí đạt "[APPROVED]".
+4. Agent 0 xuất bảng hướng dẫn khởi chạy gồm đúng 4 bước:
+   - Cách chạy với .venv trên Windows tại D:\TOS_Agent.
+   - Cách chạy với docker compose up -d --build.
+   - Cách cấu hình Apple Shortcuts trên iPhone X trỏ vào IP Tailscale.
+   - Cách nạp file .gguf từ Kaggle vào Ollama bằng Modelfile.
+
+Bắt đầu thực thi ngay từ Bước 1!

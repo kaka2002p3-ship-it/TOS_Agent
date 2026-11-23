@@ -1,0 +1,20 @@
+{
+  "total_samples": 1915,
+  "train_samples": 1724,
+  "val_samples": 191,
+  "mode_breakdown": {
+    "json_tool": 882,
+    "tutor": 613,
+    "chat": 420
+  },
+  "train_mode_counts": {
+    "json_tool": 794,
+    "chat": 378,
+    "tutor": 552
+  },
+  "val_mode_counts": {
+    "json_tool": 88,
+    "tutor": 61,
+    "chat": 42
+  }
+}

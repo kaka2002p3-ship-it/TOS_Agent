@@ -1,0 +1,129 @@
+{
+  "tool_name": "vn_calendar_tool",
+  "intent_signature": "vn_calendar_tool",
+  "description": "Tra cuu ngay bao nhieu, thu may, may gio hien tai mui gio Asia/Ho_Chi_Minh va quy doi 2 chieu Duong lich <-> Am lich Can Chi Viet Nam (hom nay, ngay mai, ngay kia, hom qua, ram thang, mung, tet am lich).",
+  "parameters_schema": {
+    "type": "object",
+    "properties": {
+      "day_offset": {
+        "type": "integer"
+      },
+      "reference_date": {
+        "type": "string"
+      },
+      "lunar_date_query": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "day_offset",
+      "reference_date",
+      "lunar_date_query"
+    ]
+  },
+  "python_code": "import math\nfrom datetime import datetime, timedelta, timezone\n\n_CAN = [\"Giáp\", \"Ất\", \"Bính\", \"Đinh\", \"Mậu\", \"Kỷ\", \"Canh\", \"Tân\", \"Nhâm\", \"Quý\"]\n_CHI = [\"Tý\", \"Sửu\", \"Dần\", \"Mão\", \"Thìn\", \"Tỵ\", \"Ngọ\", \"Mùi\", \"Thân\", \"Dậu\", \"Tuất\", \"Hợi\"]\n_WEEKDAYS_VN = [\"Thứ Hai\", \"Thứ Ba\", \"Thứ Tư\", \"Thứ Năm\", \"Thứ Sáu\", \"Thứ Bảy\", \"Chủ Nhật\"]\n\n\ndef _jd_from_date(dd: int, mm: int, yy: int) -> int:\n    a = (14 - mm) // 12\n    y = yy + 4800 - a\n    m = mm + 12 * a - 3\n    jd = dd + (153 * m + 2) // 5 + 365 * y + y // 4 - y // 100 + y // 400 - 32045\n    if jd < 2299161:\n        jd = dd + (153 * m + 2) // 5 + 365 * y + y // 4 - 32083\n    return jd\n\n\ndef _new_moon(k: int) -> float:\n    t = k / 1236.85\n    t2 = t * t\n    t3 = t2 * t\n    dr = math.pi / 180.0\n    jd1 = 2415020.75933 + 29.53058868 * k + 0.0001178 * t2 - 0.000000155 * t3\n    jd1 += 0.00033 * math.sin((166.56 + 132.87 * t - 0.009173 * t2) * dr)\n    m = 359.2242 + 29.10535608 * k - 0.0000333 * t2 - 0.00000347 * t3\n    mpr = 306.0253 + 385.81691806 * k + 0.0107306 * t2 + 0.00001236 * t3\n    f = 21.2964 + 390.67050646 * k - 0.0016528 * t2 - 0.00000239 * t3\n    c1 = (0.1734 - 0.000393 * t) * math.sin(m * dr) + 0.0021 * math.sin(2 * dr * m)\n    c1 -= 0.4068 * math.sin(mpr * dr) + 0.0161 * math.sin(2 * dr * mpr)\n    c1 -= 0.0004 * math.sin(3 * dr * mpr)\n    c1 += 0.0104 * math.sin(2 * dr * f) - 0.0051 * math.sin(dr * (m + mpr))\n    c1 -= 0.0074 * math.sin(dr * (m - mpr)) + 0.0004 * math.sin(dr * (2 * f + m))\n    c1 -= 0.0004 * math.sin(dr * (2 * f - m)) - 0.0006 * math.sin(dr * (2 * f + mpr))\n    c1 += 0.0010 * math.sin(dr * (2 * f - mpr)) + 0.0005 * math.sin(dr * (2 * mpr + m))\n    if t < -11:\n        deltat = 0.001 + 0.000839 * t + 0.0002261 * t2 - 0.00000845 * t3 - 0.000000081 * t * t3\n    else:\n        deltat = -0.000278 + 0.000265 * t + 0.000262 * t2\n    return jd1 + c1 - deltat\n\n\ndef _sun_longitude(jdn: float) -> float:\n    t = (jdn - 2451545.0) / 36525.0\n    t2 = t * t\n    dr = math.pi / 180.0\n    m = 357.52910 + 35999.05030 * t - 0.0001559 * t2 - 0.00000048 * t * t2\n    l0 = 280.46645 + 36000.76983 * t + 0.0003032 * t2\n    dl = (1.914600 - 0.004817 * t - 0.000014 * t2) * math.sin(dr * m)\n    dl += (0.019993 - 0.000101 * t) * math.sin(2 * dr * m) + 0.000290 * math.sin(3 * dr * m)\n    theta = (l0 + dl) * dr\n    theta -= math.pi * 2 * int(theta / (math.pi * 2))\n    return theta\n\n\ndef _get_sun_longitude(day_number: int, time_zone: int = 7) -> int:\n    return int(_sun_longitude(day_number - 0.5 - time_zone / 24.0) / math.pi * 6)\n\n\ndef _get_new_moon_day(k: int, time_zone: int = 7) -> int:\n    return int(_new_moon(k) + 0.5 + time_zone / 24.0)\n\n\ndef _get_lunar_month11(yy: int, time_zone: int = 7) -> int:\n    off = _jd_from_date(31, 12, yy) - 2415021\n    k = int(off / 29.530588853)\n    nm = _get_new_moon_day(k, time_zone)\n    if _get_sun_longitude(nm, time_zone) >= 9:\n        nm = _get_new_moon_day(k - 1, time_zone)\n    return nm\n\n\ndef _get_leap_month_offset(a11: int, time_zone: int = 7) -> int:\n    k = int((a11 - 2415021.076998695) / 29.530588853 + 0.5)\n    last = 0\n    i = 1\n    arc = _get_sun_longitude(_get_new_moon_day(k + i, time_zone), time_zone)\n    while True:\n        last = arc\n        i += 1\n        arc = _get_sun_longitude(_get_new_moon_day(k + i, time_zone), time_zone)\n        if not (arc != last and i < 14):\n            break\n    return i - 1\n\n\ndef _solar_to_lunar_core(dd: int, mm: int, yy: int) -> tuple:\n    day_number = _jd_from_date(dd, mm, yy)\n    k = int((day_number - 2415021.076998695) / 29.530588853)\n    month_start = _get_new_moon_day(k + 1, 7)\n    if month_start > day_number:\n        month_start = _get_new_moon_day(k, 7)\n    a11 = _get_lunar_month11(yy, 7)\n    b11 = a11\n    if a11 >= month_start:\n        lunar_year = yy\n        a11 = _get_lunar_month11(yy - 1, 7)\n    else:\n        lunar_year = yy + 1\n        b11 = _get_lunar_month11(yy + 1, 7)\n\n    lunar_day = day_number - month_start + 1\n    diff = int((month_start - a11) / 29)\n    is_leap = False\n    lunar_month = diff + 11\n    if b11 - a11 > 365:\n        leap_diff = _get_leap_month_offset(a11, 7)\n        if diff >= leap_diff:\n            lunar_month = diff + 10\n            if diff == leap_diff:\n                is_leap = True\n    if lunar_month > 12:\n        lunar_month -= 12\n    if lunar_month >= 11 and diff < 4:\n        lunar_year -= 1\n    return lunar_day, lunar_month, lunar_year, is_leap, day_number\n\n\ndef _lunar_to_solar(lunar_day: int, lunar_month: int, lunar_year: int, is_leap: bool = False) -> datetime:\n    start = datetime(lunar_year, 1, 1)\n    for i in range(440):\n        dt = start + timedelta(days=i)\n        ld, lm, ly, ll, _ = _solar_to_lunar_core(dt.day, dt.month, dt.year)\n        if ld == lunar_day and lm == lunar_month and ly == lunar_year and (ll == is_leap or not is_leap):\n            return dt\n    raise ValueError(f\"Khong tim thay ngay Duong lich cho Am lich {lunar_day:02d}/{lunar_month:02d}/{lunar_year:04d}\")\n\n\ndef _parse_reference_date(reference_date: str, tz_vn: timezone) -> datetime:\n    cleaned = str(reference_date or \"\").strip()\n    if \"-\" in cleaned and len(cleaned.split(\"-\")) == 3:\n        parts = cleaned.split(\"-\")\n        return datetime(int(parts[0]), int(parts[1]), int(parts[2]), 0, 0, 0, tzinfo=tz_vn)\n    if \"/\" in cleaned and len(cleaned.split(\"/\")) == 3:\n        parts = cleaned.split(\"/\")\n        return datetime(int(parts[2]), int(parts[1]), int(parts[0]), 0, 0, 0, tzinfo=tz_vn)\n    return datetime.now(tz_vn)\n\n\ndef _parse_lunar_query(lunar_date_query: str) -> tuple:\n    cleaned = str(lunar_date_query or \"\").strip()\n    is_leap = \"nhuận\" in cleaned.lower() or \"nhuan\" in cleaned.lower()\n    raw = cleaned.split(\"(\")[0].strip()\n    if \"-\" in raw and len(raw.split(\"-\")) == 3:\n        p = raw.split(\"-\")\n        return int(p[2]), int(p[1]), int(p[0]), is_leap\n    if \"/\" in raw and len(raw.split(\"/\")) == 3:\n        p = raw.split(\"/\")\n        return int(p[0]), int(p[1]), int(p[2]), is_leap\n    raise ValueError(f\"Dinh dang ngay Am lich khong hop le: {lunar_date_query}\")\n\n\ndef vn_calendar_tool(\n    day_offset: int = 0,\n    reference_date: str = \"\",\n    lunar_date_query: str = \"\",\n) -> dict:\n    \"\"\"Tra cuu ngay/gio Duong lich (Asia/Ho_Chi_Minh) va quy doi 2 chieu Duong <-> Am lich Can Chi Viet Nam.\"\"\"\n    tz_vn = timezone(timedelta(hours=7))\n    has_lunar_query = bool(str(lunar_date_query or \"\").strip())\n    has_ref = bool(str(reference_date or \"\").strip())\n\n    if has_lunar_query:\n        q_ld, q_lm, q_ly, q_leap = _parse_lunar_query(lunar_date_query)\n        solar_naive = _lunar_to_solar(q_ld, q_lm, q_ly, q_leap)\n        target_dt = datetime(solar_naive.year, solar_naive.month, solar_naive.day, 0, 0, 0, tzinfo=tz_vn)\n        conversion_mode = \"lunar_to_solar\"\n    else:\n        base_dt = _parse_reference_date(reference_date, tz_vn)\n        target_dt = base_dt + timedelta(days=int(day_offset))\n        conversion_mode = \"solar_to_lunar\"\n\n    dd, mm, yy = target_dt.day, target_dt.month, target_dt.year\n    lunar_day, lunar_month, lunar_year, is_leap_month, day_number = _solar_to_lunar_core(dd, mm, yy)\n\n    can_chi_nam = f\"{_CAN[(lunar_year + 6) % 10]} {_CHI[(lunar_year + 8) % 12]}\"\n    can_chi_thang = f\"{_CAN[(lunar_year * 12 + lunar_month + 3) % 10]} {_CHI[(lunar_month + 1) % 12]}\"\n    can_chi_ngay = f\"{_CAN[(day_number + 9) % 10]} {_CHI[(day_number + 1) % 12]}\"\n\n    weekday = _WEEKDAYS_VN[target_dt.weekday()]\n    solar_date = f\"{dd:02d}/{mm:02d}/{yy:04d}\"\n    solar_iso = f\"{yy:04d}-{mm:02d}-{dd:02d}\"\n    leap_txt = \" (nhuận)\" if is_leap_month else \"\"\n    lunar_date = f\"{lunar_day:02d}/{lunar_month:02d}/{lunar_year:04d}{leap_txt}\"\n    current_time = \"00:00:00\" if (has_ref or has_lunar_query) else f\"{target_dt.hour:02d}:{target_dt.minute:02d}:{target_dt.second:02d}\"\n\n    if has_lunar_query:\n        summary = (\n            f\"Ngày {lunar_day:02d}/{lunar_month:02d}/{lunar_year:04d}{leap_txt} Âm lịch (năm {can_chi_nam}) \"\n            f\"rơi vào {weekday}, ngày {solar_date} Dương lịch (ngày {can_chi_ngay}, tháng {can_chi_thang}).\"\n        )\n    else:\n        offset_label = (\n            \"Hôm nay\"\n            if int(day_offset) == 0\n            else \"Ngày mai\"\n            if int(day_offset) == 1\n            else \"Ngày kia\"\n            if int(day_offset) == 2\n            else \"Hôm qua\"\n            if int(day_offset) == -1\n            else f\"Độ lệch {int(day_offset):+d} ngày\"\n        )\n        summary = (\n            f\"{offset_label} là {weekday}, ngày {solar_date} Dương lịch \"\n            f\"(giờ Việt Nam: {current_time}), nhằm ngày {lunar_day:02d}/{lunar_month:02d}{leap_txt} \"\n            f\"Âm lịch năm {can_chi_nam} (ngày {can_chi_ngay}, tháng {can_chi_thang}).\"\n        )\n\n    return {\n        \"conversion_mode\": conversion_mode,\n        \"solar_date\": solar_date,\n        \"solar_iso\": solar_iso,\n        \"weekday\": weekday,\n        \"current_time\": current_time,\n        \"timezone\": \"Asia/Ho_Chi_Minh (UTC+7)\",\n        \"day_offset\": int(day_offset),\n        \"lunar_day\": lunar_day,\n        \"lunar_month\": lunar_month,\n        \"lunar_year\": lunar_year,\n        \"is_leap_month\": is_leap_month,\n        \"lunar_date\": lunar_date,\n        \"can_chi_ngay\": can_chi_ngay,\n        \"can_chi_thang\": can_chi_thang,\n        \"can_chi_nam\": can_chi_nam,\n        \"summary\": summary,\n    }\n",
+  "test_cases": [
+    {
+      "input": {
+        "day_offset": 0,
+        "reference_date": "2026-02-17",
+        "lunar_date_query": ""
+      },
+      "expected_output": {
+        "conversion_mode": "solar_to_lunar",
+        "solar_date": "17/02/2026",
+        "solar_iso": "2026-02-17",
+        "weekday": "Thứ Ba",
+        "current_time": "00:00:00",
+        "timezone": "Asia/Ho_Chi_Minh (UTC+7)",
+        "day_offset": 0,
+        "lunar_day": 1,
+        "lunar_month": 1,
+        "lunar_year": 2026,
+        "is_leap_month": false,
+        "lunar_date": "01/01/2026",
+        "can_chi_ngay": "Nhâm Tuất",
+        "can_chi_thang": "Canh Dần",
+        "can_chi_nam": "Bính Ngọ",
+        "summary": "Hôm nay là Thứ Ba, ngày 17/02/2026 Dương lịch (giờ Việt Nam: 00:00:00), nhằm ngày 01/01 Âm lịch năm Bính Ngọ (ngày Nhâm Tuất, tháng Canh Dần)."
+      }
+    },
+    {
+      "input": {
+        "day_offset": -1,
+        "reference_date": "2025-07-26",
+        "lunar_date_query": ""
+      },
+      "expected_output": {
+        "conversion_mode": "solar_to_lunar",
+        "solar_date": "25/07/2025",
+        "solar_iso": "2025-07-25",
+        "weekday": "Thứ Sáu",
+        "current_time": "00:00:00",
+        "timezone": "Asia/Ho_Chi_Minh (UTC+7)",
+        "day_offset": -1,
+        "lunar_day": 1,
+        "lunar_month": 6,
+        "lunar_year": 2025,
+        "is_leap_month": true,
+        "lunar_date": "01/06/2025 (nhuận)",
+        "can_chi_ngay": "Ất Mùi",
+        "can_chi_thang": "Quý Mùi",
+        "can_chi_nam": "Ất Tỵ",
+        "summary": "Hôm qua là Thứ Sáu, ngày 25/07/2025 Dương lịch (giờ Việt Nam: 00:00:00), nhằm ngày 01/06 (nhuận) Âm lịch năm Ất Tỵ (ngày Ất Mùi, tháng Quý Mùi)."
+      }
+    },
+    {
+      "input": {
+        "day_offset": 0,
+        "reference_date": "",
+        "lunar_date_query": "15/10/2026"
+      },
+      "expected_output": {
+        "conversion_mode": "lunar_to_solar",
+        "solar_date": "23/11/2026",
+        "solar_iso": "2026-11-23",
+        "weekday": "Thứ Hai",
+        "current_time": "00:00:00",
+        "timezone": "Asia/Ho_Chi_Minh (UTC+7)",
+        "day_offset": 0,
+        "lunar_day": 15,
+        "lunar_month": 10,
+        "lunar_year": 2026,
+        "is_leap_month": false,
+        "lunar_date": "15/10/2026",
+        "can_chi_ngay": "Tân Sửu",
+        "can_chi_thang": "Kỷ Hợi",
+        "can_chi_nam": "Bính Ngọ",
+        "summary": "Ngày 15/10/2026 Âm lịch (năm Bính Ngọ) rơi vào Thứ Hai, ngày 23/11/2026 Dương lịch (ngày Tân Sửu, tháng Kỷ Hợi)."
+      }
+    },
+    {
+      "input": {
+        "day_offset": 0,
+        "reference_date": "",
+        "lunar_date_query": "01/01/2027"
+      },
+      "expected_output": {
+        "conversion_mode": "lunar_to_solar",
+        "solar_date": "06/02/2027",
+        "solar_iso": "2027-02-06",
+        "weekday": "Thứ Bảy",
+        "current_time": "00:00:00",
+        "timezone": "Asia/Ho_Chi_Minh (UTC+7)",
+        "day_offset": 0,
+        "lunar_day": 1,
+        "lunar_month": 1,
+        "lunar_year": 2027,
+        "is_leap_month": false,
+        "lunar_date": "01/01/2027",
+        "can_chi_ngay": "Bính Thìn",
+        "can_chi_thang": "Nhâm Dần",
+        "can_chi_nam": "Đinh Mùi",
+        "summary": "Ngày 01/01/2027 Âm lịch (năm Đinh Mùi) rơi vào Thứ Bảy, ngày 06/02/2027 Dương lịch (ngày Bính Thìn, tháng Nhâm Dần)."
+      }
+    }
+  ],
+  "created_at": "2026-11-17T07:48:12.085771+00:00",
+  "security_verified": true
+}

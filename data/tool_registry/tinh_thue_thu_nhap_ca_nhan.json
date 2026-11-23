@@ -1,0 +1,61 @@
+{
+  "tool_name": "tinh_thue_thu_nhap_ca_nhan",
+  "intent_signature": "tinh_thue_thu_nhap_ca_nhan",
+  "description": "Tinh thue thu nhap ca nhan TNCN tu luong va so nguoi phu thuoc.",
+  "parameters_schema": {
+    "type": "object",
+    "properties": {
+      "gross_income": {
+        "type": "number"
+      },
+      "dependents": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "gross_income",
+      "dependents"
+    ]
+  },
+  "python_code": "def tinh_thue_thu_nhap_ca_nhan(gross_income: float, dependents: int = 0) -> dict:\n    \"\"\"Tinh thue thu nhap ca nhan (TNCN) theo bieu luy tien 7 bac Viet Nam.\"\"\"\n    gross = float(gross_income)\n    deduction = 11000000.0 + int(dependents) * 4400000.0\n    taxable = max(0.0, gross - deduction)\n    brackets = [(5e6, 0.05), (5e6, 0.10), (8e6, 0.15), (14e6, 0.20), (20e6, 0.25), (28e6, 0.30), (1e12, 0.35)]\n    rem, tax = taxable, 0.0\n    for span, rate in brackets:\n        if rem <= 0:\n            break\n        part = min(rem, span)\n        tax += part * rate\n        rem -= part\n    return {\"gross_income\": round(gross, 2), \"taxable_income\": round(taxable, 2), \"tax_amount\": round(tax, 2), \"net_income\": round(gross - tax, 2)}\n",
+  "test_cases": [
+    {
+      "input": {
+        "gross_income": 15000000.0,
+        "dependents": 2
+      },
+      "expected_output": {
+        "gross_income": 15000000.0,
+        "taxable_income": 0.0,
+        "tax_amount": 0.0,
+        "net_income": 15000000.0
+      }
+    },
+    {
+      "input": {
+        "gross_income": 22000000.0,
+        "dependents": 2
+      },
+      "expected_output": {
+        "gross_income": 22000000.0,
+        "taxable_income": 2200000.0,
+        "tax_amount": 110000.0,
+        "net_income": 21890000.0
+      }
+    },
+    {
+      "input": {
+        "gross_income": 45000000.0,
+        "dependents": 2
+      },
+      "expected_output": {
+        "gross_income": 45000000.0,
+        "taxable_income": 25200000.0,
+        "tax_amount": 3390000.0,
+        "net_income": 41610000.0
+      }
+    }
+  ],
+  "created_at": "2026-11-16T15:42:27.386622+00:00",
+  "security_verified": true
+}

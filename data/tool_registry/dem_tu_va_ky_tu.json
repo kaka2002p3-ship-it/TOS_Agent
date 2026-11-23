@@ -1,0 +1,51 @@
+{
+  "tool_name": "dem_tu_va_ky_tu",
+  "intent_signature": "dem_tu_va_ky_tu",
+  "description": "Dem so luong tu va ky tu trong mot chuoi van ban.",
+  "parameters_schema": {
+    "type": "object",
+    "properties": {
+      "text": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "text"
+    ]
+  },
+  "python_code": "import re\n\ndef dem_tu_va_ky_tu(text: str) -> dict:\n    \"\"\"Dem so tu, tong ky tu va ky tu khong tinh khoang trang cua van ban.\"\"\"\n    s = str(text)\n    words = re.findall(r\"\\S+\", s)\n    chars_no_space = len(re.sub(r'\\s+', '', s))\n    return {\"word_count\": len(words), \"char_count\": len(s), \"char_no_space\": chars_no_space}\n",
+  "test_cases": [
+    {
+      "input": {
+        "text": "Mo hinh ngon ngu cuc bo chay muot ma tren Ollama voi GGUF lan 3"
+      },
+      "expected_output": {
+        "word_count": 15,
+        "char_count": 63,
+        "char_no_space": 49
+      }
+    },
+    {
+      "input": {
+        "text": "He thong TOS Agent tu tien hoa qua hai pha thuc va ngu lan 1"
+      },
+      "expected_output": {
+        "word_count": 15,
+        "char_count": 60,
+        "char_no_space": 46
+      }
+    },
+    {
+      "input": {
+        "text": "Lap trinh Python ket hop bao mat AST giup thuc thi an toan lan 2"
+      },
+      "expected_output": {
+        "word_count": 15,
+        "char_count": 64,
+        "char_no_space": 50
+      }
+    }
+  ],
+  "created_at": "2026-11-16T15:42:27.387621+00:00",
+  "security_verified": true
+}
