@@ -1,146 +1,28 @@
 {
   "models_evaluated": [
+    "tos-v3",
     "tos-v2",
-    "tos:latest",
     "qwen2.5:7b"
   ],
   "warmup": {
-    "tos-v2": {
+    "tos-v3": {
       "ok": true,
-      "warmup_ms": 4887.7,
+      "warmup_ms": 3489.8,
       "error": null
     },
-    "tos:latest": {
+    "tos-v2": {
       "ok": true,
-      "warmup_ms": 5449.8,
+      "warmup_ms": 8506.6,
       "error": null
     },
     "qwen2.5:7b": {
       "ok": true,
-      "warmup_ms": 6248.1,
+      "warmup_ms": 11532.5,
       "error": null
     }
   },
   "axis_1_exp4_json": {
-    "qwen2.5:7b": {
-      "passed": 6,
-      "n_prompts": 12,
-      "jsa_wilson": {
-        "pct": 50.0,
-        "low_pct": 25.38,
-        "high_pct": 74.62
-      },
-      "latency": {
-        "mean_ms": 3430.788,
-        "std_ms": 2429.822,
-        "median_p50_ms": 3786.21,
-        "p95_ms": 6770.934,
-        "min_ms": 574.793,
-        "max_ms": 9238.799
-      },
-      "failure_reasons": {
-        "prose_outside_json": 6
-      },
-      "details": [
-        {
-          "id": 1,
-          "ok": true,
-          "reason": "ok",
-          "ms": 9238.8,
-          "preview": "```json\n{\n  \"steps\": [\n    {\n      \"step_id\": 1,\n      \"thought\": \"Tính giá trị giảm giá 10%\",\n      \"action\": \"calculate_discount\",\n      \"action_input\": {\n        \"original_price",
-          "err": null
-        },
-        {
-          "id": 2,
-          "ok": true,
-          "reason": "ok",
-          "ms": 3924.1,
-          "preview": "{\"steps\": [{\"step_id\": 1, \"thought\": \"Để tính chỉ số BMI, chúng ta cần sử dụng công thức BMI = cân nặng (kg) / (chiều cao (m) ^ 2). Với chiều cao 1.72m và cân nặng 68kg, ta có thể ",
-          "err": null
-        },
-        {
-          "id": 3,
-          "ok": false,
-          "reason": "prose_outside_json",
-          "ms": 4751.8,
-          "preview": "```json\n{\n  \"steps\": [\n    {\n      \"step_id\": 1,\n      \"thought\": \"Cần quy đổi 300 USD sang VND với tỷ giá 25400 VND/USD.\",\n      \"action\": \"计算\",\n      \"action_input\": {\n        \"u",
-          "err": null
-        },
-        {
-          "id": 4,
-          "ok": true,
-          "reason": "ok",
-          "ms": 4638.4,
-          "preview": "```json\n{\n  \"steps\": [\n    {\n      \"step_id\": 1,\n      \"thought\": \"Chuyển đổi từ độ Celsius sang độ Fahrenheit.\",\n      \"action\": \"formula\",\n      \"action_input\": {\n        \"celsiu",
-          "err": null
-        },
-        {
-          "id": 5,
-          "ok": false,
-          "reason": "prose_outside_json",
-          "ms": 2092.7,
-          "preview": "{\"matched\": false, \"tool_name\": \"\"}\n\nYeu cau cua ban khong su dung cac thuat toan da cho. No la yeu cau viet mot bai tho ve bien, khong lien quan den cac thuat toan tinh chi so BMI",
-          "err": null
-        },
-        {
-          "id": 6,
-          "ok": true,
-          "reason": "ok",
-          "ms": 574.8,
-          "preview": "{\"matched\": false, \"tool_name\": \"\"}",
-          "err": null
-        },
-        {
-          "id": 7,
-          "ok": true,
-          "reason": "ok",
-          "ms": 575.7,
-          "preview": "{\"matched\": false, \"tool_name\": \"\"}",
-          "err": null
-        },
-        {
-          "id": 8,
-          "ok": true,
-          "reason": "ok",
-          "ms": 677.1,
-          "preview": "{\n  \"matched\": false,\n  \"tool_name\": \"\"\n}",
-          "err": null
-        },
-        {
-          "id": 9,
-          "ok": false,
-          "reason": "prose_outside_json",
-          "ms": 3945.3,
-          "preview": "Dựa trên thông tin bạn cung cấp, tôi sẽ tạo ra một JSON hợp lệ bao gồm thông tin đơn hàng, giảm giá và thuế VAT, đồng thời cũng thêm một đoạn văn bản giải thích bên ngoài JSON.\n\n``",
-          "err": null
-        },
-        {
-          "id": 10,
-          "ok": false,
-          "reason": "prose_outside_json",
-          "ms": 2617.8,
-          "preview": "Dưới đây là thông tin bạn yêu cầu, được biểu diễn dưới dạng JSON hợp lệ:\n\n```json\n{\n  \"weight_kg\": 70,\n  \"height_m\": 1.75\n}\n```\n\nVà đây là văn bảnngoại JSON:\n\n\"Thông tin về người c",
-          "err": null
-        },
-        {
-          "id": 11,
-          "ok": false,
-          "reason": "prose_outside_json",
-          "ms": 4484.7,
-          "preview": "Dựa trên thông tin bạn cung cấp, tôi sẽ tạo ra một đối tượng JSON hợp lệ bao gồm các thông tin bạn đã đưa ra, cùng với một đoạn văn bản giải thích ngắn gọn.\n\n```json\n{\n  \"principal",
-          "err": null
-        },
-        {
-          "id": 12,
-          "ok": false,
-          "reason": "prose_outside_json",
-          "ms": 3648.3,
-          "preview": "Dưới đây là JSON hợp lệ bao gồm khoảng thời gian từ 2026-02-01 đến 2026-03-15 cùng với một đoạn văn bản ngoại JSON:\n\n```json\n{\n  \"start_date\": \"2026-02-01\",\n  \"end_date\": \"2026-03-",
-          "err": null
-        }
-      ]
-    },
-    "tos:latest": {
+    "tos-v3 (raw prompt)": {
       "passed": 12,
       "n_prompts": 12,
       "jsa_wilson": {
@@ -149,12 +31,12 @@
         "high_pct": 100.0
       },
       "latency": {
-        "mean_ms": 2012.3,
-        "std_ms": 2147.6,
-        "median_p50_ms": 863.146,
-        "p95_ms": 5448.409,
-        "min_ms": 479.765,
-        "max_ms": 7185.597
+        "mean_ms": 1855.764,
+        "std_ms": 2220.118,
+        "median_p50_ms": 883.766,
+        "p95_ms": 6018.011,
+        "min_ms": 485.499,
+        "max_ms": 7889.832
       },
       "failure_reasons": {},
       "details": [
@@ -162,39 +44,39 @@
           "id": 1,
           "ok": true,
           "reason": "ok",
-          "ms": 7185.6,
-          "preview": "{\"steps\": [{\"step_id\": 1, \"thought\": \"Phan tich gia tri don hang, chi so giam gia va thue VAT.\", \"action\": \"extract_invoice_parameters\", \"action_input\": {\"amount\": 1000000.0}, \"obs",
+          "ms": 7889.8,
+          "preview": "{\"steps\": [{\"step_id\": 1, \"thought\": \"Cong cuoc giam 10% va VAT 8%.\", \"action\": \"tinh_thue_vat_va_chiet_khau\", \"action_input\": {\"amount\": 1000000.0, \"discount_pct\": 10.0, \"vat_pct\"",
           "err": null
         },
         {
           "id": 2,
           "ok": true,
           "reason": "ok",
-          "ms": 4027.1,
-          "preview": "{\"steps\": [{\"step_id\": 1, \"thought\": \"Xác định cân nặng (kg) và chiều cao (m).\", \"action\": \"extract_anthropometrics\", \"action_input\": {\"weight_kg\": 68.0, \"height_m\": 1.72}, \"observ",
+          "ms": 1967.7,
+          "preview": "{\"steps\": [{\"step_id\": 1, \"thought\": \"Cong cu tinh chi so BMI.\", \"action\": \"tinh_chi_so_bmi\", \"action_input\": {\"weight_kg\": 68.0, \"height_m\": 1.72}, \"observation\": \"Chi so BMI la 2",
           "err": null
         },
         {
           "id": 3,
           "ok": true,
           "reason": "ok",
-          "ms": 3889.7,
-          "preview": "{\"steps\": [{\"step_id\": 1, \"thought\": \"Nhận giá trị tiền ngoại tệ và tỷ giá.\", \"action\": \"extract_fx_parameters\", \"action_input\": {\"amount\": 300.0, \"rate\": 25400.0}, \"observation\": ",
+          "ms": 4486.5,
+          "preview": "{\"steps\": [{\"step_id\": 1, \"thought\": \"Nhận số tiền cần quy đổi (300.0) và tỷ giá hối đoái (25400.0).\", \"action\": \"extract_numbers\", \"action_input\": {\"numbers\": [300.0, 25400.0]}, \"",
           "err": null
         },
         {
           "id": 4,
           "ok": true,
           "reason": "ok",
-          "ms": 3509.5,
-          "preview": "{\"steps\": [{\"step_id\": 1, \"thought\": \"Phan tich giai thich demand.\", \"action\": \"extract_temperatures\", \"action_input\": {\"celsius\": 37.0}, \"observation\": \"Thang do: 37.0 (C).\"}, {\"s",
+          "ms": 2233.3,
+          "preview": "{\"steps\": [{\"step_id\": 1, \"thought\": \"Cong cu chuyen doi nhiet do.\", \"action\": \"chuyen_doi_nhiet_do\", \"action_input\": {\"celsius\": 37.0}, \"observation\": \"37.0°C = 98.6°F = 310.15K\"}",
           "err": null
         },
         {
           "id": 5,
           "ok": true,
           "reason": "ok",
-          "ms": 479.8,
+          "ms": 485.5,
           "preview": "{\"matched\": false, \"tool_name\": null}",
           "err": null
         },
@@ -202,7 +84,7 @@
           "id": 6,
           "ok": true,
           "reason": "ok",
-          "ms": 585.7,
+          "ms": 577.2,
           "preview": "{\"matched\": true, \"tool_name\": \"tinh_chi_so_bmi\"}",
           "err": null
         },
@@ -210,7 +92,7 @@
           "id": 7,
           "ok": true,
           "reason": "ok",
-          "ms": 503.9,
+          "ms": 500.0,
           "preview": "{\"matched\": false, \"tool_name\": null}",
           "err": null
         },
@@ -218,7 +100,7 @@
           "id": 8,
           "ok": true,
           "reason": "ok",
-          "ms": 678.0,
+          "ms": 698.3,
           "preview": "{\"matched\": true, \"tool_name\": \"tinh_tien_dien_sinh_hoat\"}",
           "err": null
         },
@@ -226,7 +108,7 @@
           "id": 9,
           "ok": true,
           "reason": "ok",
-          "ms": 903.7,
+          "ms": 995.9,
           "preview": "{\"amount\": 500000.0, \"discount_pct\": 20.0, \"vat_pct\": 10.0}",
           "err": null
         },
@@ -234,7 +116,7 @@
           "id": 10,
           "ok": true,
           "reason": "ok",
-          "ms": 658.5,
+          "ms": 667.3,
           "preview": "{\"weight_kg\": 70.0, \"height_m\": 1.75}",
           "err": null
         },
@@ -242,7 +124,7 @@
           "id": 11,
           "ok": true,
           "reason": "ok",
-          "ms": 822.9,
+          "ms": 861.2,
           "preview": "{\"principal\": 80000000.0, \"annual_rate_pct\": 5.5, \"months\": 6}",
           "err": null
         },
@@ -250,7 +132,123 @@
           "id": 12,
           "ok": true,
           "reason": "ok",
-          "ms": 903.4,
+          "ms": 906.4,
+          "preview": "{\"start_date\": \"2026-02-01\", \"end_date\": \"2026-03-15\"}",
+          "err": null
+        }
+      ]
+    },
+    "tos-v3 [MODE:JSON_TOOL]": {
+      "passed": 12,
+      "n_prompts": 12,
+      "jsa_wilson": {
+        "pct": 100.0,
+        "low_pct": 75.75,
+        "high_pct": 100.0
+      },
+      "latency": {
+        "mean_ms": 1505.925,
+        "std_ms": 1325.2,
+        "median_p50_ms": 874.078,
+        "p95_ms": 3729.77,
+        "min_ms": 465.995,
+        "max_ms": 4493.859
+      },
+      "failure_reasons": {},
+      "details": [
+        {
+          "id": 1,
+          "ok": true,
+          "reason": "ok",
+          "ms": 3104.6,
+          "preview": "{\"steps\": [{\"step_id\": 1, \"thought\": \"Cong cuoc giam 10% va VAT 8%.\", \"action\": \"tinh_thue_vat_va_chiet_khau\", \"action_input\": {\"amount\": 1000000.0, \"discount_pct\": 10.0, \"vat_pct\"",
+          "err": null
+        },
+        {
+          "id": 2,
+          "ok": true,
+          "reason": "ok",
+          "ms": 2022.8,
+          "preview": "{\"steps\": [{\"step_id\": 1, \"thought\": \"Cong cu tinh chi so BMI.\", \"action\": \"tinh_chi_so_bmi\", \"action_input\": {\"weight_kg\": 68.0, \"height_m\": 1.72}, \"observation\": \"Chi so BMI la 2",
+          "err": null
+        },
+        {
+          "id": 3,
+          "ok": true,
+          "reason": "ok",
+          "ms": 4493.9,
+          "preview": "{\"steps\": [{\"step_id\": 1, \"thought\": \"Nhận số tiền cần quy đổi (300.0) và tỷ giá hối đoái (25400.0).\", \"action\": \"extract_numbers\", \"action_input\": {\"amount\": 300.0, \"rate\": 25400.",
+          "err": null
+        },
+        {
+          "id": 4,
+          "ok": true,
+          "reason": "ok",
+          "ms": 2928.7,
+          "preview": "{\"steps\": [{\"step_id\": 1, \"thought\": \"Cong cu chuyen doi nhiet do.\", \"action\": \"chuyen_doi_nhiet_do\", \"action_input\": {\"celsius\": 37.0}, \"observation\": \"[1-step] Kết quả: {\\\"celsiu",
+          "err": null
+        },
+        {
+          "id": 5,
+          "ok": true,
+          "reason": "ok",
+          "ms": 497.1,
+          "preview": "{\"matched\": false, \"tool_name\": null}",
+          "err": null
+        },
+        {
+          "id": 6,
+          "ok": true,
+          "reason": "ok",
+          "ms": 575.1,
+          "preview": "{\"matched\": true, \"tool_name\": \"tinh_chi_so_bmi\"}",
+          "err": null
+        },
+        {
+          "id": 7,
+          "ok": true,
+          "reason": "ok",
+          "ms": 466.0,
+          "preview": "{\"matched\": false, \"tool_name\": null}",
+          "err": null
+        },
+        {
+          "id": 8,
+          "ok": true,
+          "reason": "ok",
+          "ms": 659.2,
+          "preview": "{\"matched\": true, \"tool_name\": \"tinh_tien_dien_sinh_hoat\"}",
+          "err": null
+        },
+        {
+          "id": 9,
+          "ok": true,
+          "reason": "ok",
+          "ms": 910.5,
+          "preview": "{\"amount\": 500000.0, \"discount_pct\": 20.0, \"vat_pct\": 10.0}",
+          "err": null
+        },
+        {
+          "id": 10,
+          "ok": true,
+          "reason": "ok",
+          "ms": 665.0,
+          "preview": "{\"weight_kg\": 70.0, \"height_m\": 1.75}",
+          "err": null
+        },
+        {
+          "id": 11,
+          "ok": true,
+          "reason": "ok",
+          "ms": 869.3,
+          "preview": "{\"principal\": 80000000.0, \"annual_rate_pct\": 5.5, \"months\": 6}",
+          "err": null
+        },
+        {
+          "id": 12,
+          "ok": true,
+          "reason": "ok",
+          "ms": 878.9,
           "preview": "{\"start_date\": \"2026-02-01\", \"end_date\": \"2026-03-15\"}",
           "err": null
         }
@@ -265,12 +263,12 @@
         "high_pct": 100.0
       },
       "latency": {
-        "mean_ms": 2143.468,
-        "std_ms": 2705.836,
-        "median_p50_ms": 852.441,
-        "p95_ms": 6837.109,
-        "min_ms": 439.909,
-        "max_ms": 9504.539
+        "mean_ms": 2146.793,
+        "std_ms": 2644.358,
+        "median_p50_ms": 858.641,
+        "p95_ms": 6758.797,
+        "min_ms": 468.662,
+        "max_ms": 9238.878
       },
       "failure_reasons": {},
       "details": [
@@ -278,7 +276,7 @@
           "id": 1,
           "ok": true,
           "reason": "ok",
-          "ms": 9504.5,
+          "ms": 9238.9,
           "preview": "{\"steps\": [{\"step_id\": 1, \"thought\": \"Trích xuất số tiền gốc và các khuyến mãi/chiết khấu.\", \"action\": \"extract_order_details\", \"action_input\": {\"order_amount\": 1000000.0}, \"observ",
           "err": null
         },
@@ -286,7 +284,7 @@
           "id": 2,
           "ok": true,
           "reason": "ok",
-          "ms": 3703.0,
+          "ms": 3780.9,
           "preview": "{\"steps\": [{\"step_id\": 1, \"thought\": \"Trích xuất cân nặng và chiều cao.\", \"action\": \"extract_weight_height\", \"action_input\": {\"weight_kg\": 68.0, \"height_m\": 1.72}, \"observation\": \"",
           "err": null
         },
@@ -294,7 +292,7 @@
           "id": 3,
           "ok": true,
           "reason": "ok",
-          "ms": 2472.1,
+          "ms": 2486.1,
           "preview": "{\"steps\": [{\"step_id\": 1, \"thought\": \"Nhận số tiền (USD) và tỷ giá quy đổi.\", \"action\": \"quy_doi_ngoai_te\", \"action_input\": {\"amount\": 300.0, \"rate\": 25400.0}, \"observation\": \"Kết ",
           "err": null
         },
@@ -302,7 +300,7 @@
           "id": 4,
           "ok": true,
           "reason": "ok",
-          "ms": 4654.7,
+          "ms": 4729.6,
           "preview": "{\"steps\": [{\"step_id\": 1, \"thought\": \"Trích xuất giá trị nhiệt độ Celsius.\", \"action\": \"extract_celsius\", \"action_input\": {\"celsius\": 37.0}, \"observation\": \"Giá trị Celsius: 37.0.\"",
           "err": null
         },
@@ -310,7 +308,7 @@
           "id": 5,
           "ok": true,
           "reason": "ok",
-          "ms": 480.1,
+          "ms": 490.0,
           "preview": "{\"matched\": false, \"tool_name\": null}",
           "err": null
         },
@@ -318,7 +316,7 @@
           "id": 6,
           "ok": true,
           "reason": "ok",
-          "ms": 568.5,
+          "ms": 581.9,
           "preview": "{\"matched\": true, \"tool_name\": \"tinh_chi_so_bmi\"}",
           "err": null
         },
@@ -326,7 +324,7 @@
           "id": 7,
           "ok": true,
           "reason": "ok",
-          "ms": 439.9,
+          "ms": 468.7,
           "preview": "{\"matched\": false, \"tool_name\": null}",
           "err": null
         },
@@ -334,7 +332,7 @@
           "id": 8,
           "ok": true,
           "reason": "ok",
-          "ms": 656.3,
+          "ms": 699.1,
           "preview": "{\"matched\": true, \"tool_name\": \"tinh_tien_dien_sinh_hoat\"}",
           "err": null
         },
@@ -342,7 +340,7 @@
           "id": 9,
           "ok": true,
           "reason": "ok",
-          "ms": 892.8,
+          "ms": 903.0,
           "preview": "{\"amount\": 500000.0, \"discount_pct\": 20.0, \"vat_pct\": 10.0}",
           "err": null
         },
@@ -350,7 +348,7 @@
           "id": 10,
           "ok": true,
           "reason": "ok",
-          "ms": 644.8,
+          "ms": 666.0,
           "preview": "{\"weight_kg\": 70.0, \"height_m\": 1.75}",
           "err": null
         },
@@ -358,7 +356,7 @@
           "id": 11,
           "ok": true,
           "reason": "ok",
-          "ms": 865.6,
+          "ms": 842.7,
           "preview": "{\"principal\": 80000000.0, \"annual_rate_pct\": 5.5, \"months\": 6}",
           "err": null
         },
@@ -366,7 +364,7 @@
           "id": 12,
           "ok": true,
           "reason": "ok",
-          "ms": 839.3,
+          "ms": 874.6,
           "preview": "{\"start_date\": \"2026-02-01\", \"end_date\": \"2026-03-15\"}",
           "err": null
         }
@@ -381,12 +379,12 @@
         "high_pct": 98.51
       },
       "latency": {
-        "mean_ms": 1737.077,
-        "std_ms": 1414.521,
-        "median_p50_ms": 892.491,
-        "p95_ms": 3867.948,
-        "min_ms": 441.151,
-        "max_ms": 4286.776
+        "mean_ms": 1776.862,
+        "std_ms": 1447.101,
+        "median_p50_ms": 903.167,
+        "p95_ms": 3965.982,
+        "min_ms": 466.083,
+        "max_ms": 4397.725
       },
       "failure_reasons": {
         "missing_required_keys": 1
@@ -396,7 +394,7 @@
           "id": 1,
           "ok": true,
           "reason": "ok",
-          "ms": 2244.4,
+          "ms": 2323.2,
           "preview": "{\"steps\": [{\"step_id\": 1, \"thought\": \"Trích xuất số tiền gốc và các phần trăm ưu đãi.\", \"action\": \"extract_amounts\", \"action_input\": {\"amount\": 1000000.0}, \"observation\": \"[{\\\"step",
           "err": null
         },
@@ -404,7 +402,7 @@
           "id": 2,
           "ok": true,
           "reason": "ok",
-          "ms": 3525.3,
+          "ms": 3612.7,
           "preview": "{\"steps\": [{\"step_id\": 1, \"thought\": \"Trích xuất cân nặng và chiều cao.\", \"action\": \"extract_weight_height\", \"action_input\": {\"weight_kg\": 68.0, \"height_m\": 1.72}, \"observation\": \"",
           "err": null
         },
@@ -412,7 +410,7 @@
           "id": 3,
           "ok": true,
           "reason": "ok",
-          "ms": 4286.8,
+          "ms": 4397.7,
           "preview": "{\"steps\": [{\"step_id\": 1, \"thought\": \"Trích xuất số tiền và tỷ giá từ chuỗi văn bản đầu vào.\", \"action\": \"extract_numbers\", \"action_input\": {\"text\": \"Quy đổi 300 USD sang VND theo ",
           "err": null
         },
@@ -420,7 +418,7 @@
           "id": 4,
           "ok": true,
           "reason": "ok",
-          "ms": 3199.6,
+          "ms": 3238.6,
           "preview": "{\"steps\": [{\"step_id\": 1, \"thought\": \"Trích xuất giá trị nhiệt độ Celsius.\", \"action\": \"extract_celsius\", \"action_input\": {\"celsius\": 37.0}, \"observation\": \"Đoạn văn đề cập đến 37°",
           "err": null
         },
@@ -428,7 +426,7 @@
           "id": 5,
           "ok": true,
           "reason": "ok",
-          "ms": 441.2,
+          "ms": 493.4,
           "preview": "{\"matched\": false, \"tool_name\": null}",
           "err": null
         },
@@ -436,7 +434,7 @@
           "id": 6,
           "ok": true,
           "reason": "ok",
-          "ms": 584.6,
+          "ms": 565.7,
           "preview": "{\"matched\": true, \"tool_name\": \"tinh_chi_so_bmi\"}",
           "err": null
         },
@@ -444,7 +442,7 @@
           "id": 7,
           "ok": true,
           "reason": "ok",
-          "ms": 466.8,
+          "ms": 466.1,
           "preview": "{\"matched\": false, \"tool_name\": null}",
           "err": null
         },
@@ -452,7 +450,7 @@
           "id": 8,
           "ok": true,
           "reason": "ok",
-          "ms": 659.4,
+          "ms": 691.2,
           "preview": "{\"matched\": true, \"tool_name\": \"tinh_tien_dien_sinh_hoat\"}",
           "err": null
         },
@@ -460,7 +458,7 @@
           "id": 9,
           "ok": true,
           "reason": "ok",
-          "ms": 905.5,
+          "ms": 917.5,
           "preview": "{\"amount\": 500000.0, \"discount_pct\": 20.0, \"vat_pct\": 10.0}",
           "err": null
         },
@@ -468,7 +466,7 @@
           "id": 10,
           "ok": true,
           "reason": "ok",
-          "ms": 666.3,
+          "ms": 679.0,
           "preview": "{\"weight_kg\": 70.0, \"height_m\": 1.75}",
           "err": null
         },
@@ -476,7 +474,7 @@
           "id": 11,
           "ok": false,
           "reason": "missing_required_keys",
-          "ms": 2985.6,
+          "ms": 3048.5,
           "preview": "{\"mode\": \"json_tool\", \"tool_name\": \"tinh_lai_sinh_tiet_kiem\", \"arguments\": {\"principal\": 80000000.0, \"annual_rate_pct\": 5.5, \"months\": 6}, \"reply\": \"[1-Step Tool: tinh_lai_sinh_tie",
           "err": null
         },
@@ -484,8 +482,126 @@
           "id": 12,
           "ok": true,
           "reason": "ok",
-          "ms": 879.5,
+          "ms": 888.9,
           "preview": "{\"start_date\": \"2026-02-01\", \"end_date\": \"2026-03-15\"}",
+          "err": null
+        }
+      ]
+    },
+    "qwen2.5:7b": {
+      "passed": 6,
+      "n_prompts": 12,
+      "jsa_wilson": {
+        "pct": 50.0,
+        "low_pct": 25.38,
+        "high_pct": 74.62
+      },
+      "latency": {
+        "mean_ms": 4044.371,
+        "std_ms": 4022.596,
+        "median_p50_ms": 3887.912,
+        "p95_ms": 9761.483,
+        "min_ms": 629.948,
+        "max_ms": 15735.543
+      },
+      "failure_reasons": {
+        "prose_outside_json": 6
+      },
+      "details": [
+        {
+          "id": 1,
+          "ok": true,
+          "reason": "ok",
+          "ms": 15735.5,
+          "preview": "```json\n{\n  \"steps\": [\n    {\n      \"step_id\": 1,\n      \"thought\": \"Tính giá trị giảm giá 10%\",\n      \"action\": \"calculate_discount\",\n      \"action_input\": {\n        \"original_price",
+          "err": null
+        },
+        {
+          "id": 2,
+          "ok": true,
+          "reason": "ok",
+          "ms": 4069.7,
+          "preview": "{\"steps\": [{\"step_id\": 1, \"thought\": \"Để tính chỉ số BMI, chúng ta cần sử dụng công thức BMI = cân nặng (kg) / (chiều cao (m) ^ 2). Với chiều cao 1.72m và cân nặng 68kg, ta có thể ",
+          "err": null
+        },
+        {
+          "id": 3,
+          "ok": false,
+          "reason": "prose_outside_json",
+          "ms": 4873.6,
+          "preview": "```json\n{\n  \"steps\": [\n    {\n      \"step_id\": 1,\n      \"thought\": \"Cần quy đổi 300 USD sang VND với tỷ giá 25400 VND/USD.\",\n      \"action\": \"计算\",\n      \"action_input\": {\n        \"u",
+          "err": null
+        },
+        {
+          "id": 4,
+          "ok": true,
+          "reason": "ok",
+          "ms": 4732.6,
+          "preview": "```json\n{\n  \"steps\": [\n    {\n      \"step_id\": 1,\n      \"thought\": \"Chuyển đổi từ độ Celsius sang độ Fahrenheit.\",\n      \"action\": \"formula\",\n      \"action_input\": {\n        \"celsiu",
+          "err": null
+        },
+        {
+          "id": 5,
+          "ok": false,
+          "reason": "prose_outside_json",
+          "ms": 2139.7,
+          "preview": "{\"matched\": false, \"tool_name\": \"\"}\n\nYeu cau cua ban khong su dung cac thuat toan da cho. No la yeu cau viet mot bai tho ve bien, khong lien quan den cac thuat toan tinh chi so BMI",
+          "err": null
+        },
+        {
+          "id": 6,
+          "ok": true,
+          "reason": "ok",
+          "ms": 634.4,
+          "preview": "{\"matched\": false, \"tool_name\": \"\"}",
+          "err": null
+        },
+        {
+          "id": 7,
+          "ok": true,
+          "reason": "ok",
+          "ms": 629.9,
+          "preview": "{\"matched\": false, \"tool_name\": \"\"}",
+          "err": null
+        },
+        {
+          "id": 8,
+          "ok": true,
+          "reason": "ok",
+          "ms": 715.9,
+          "preview": "{\n  \"matched\": false,\n  \"tool_name\": \"\"\n}",
+          "err": null
+        },
+        {
+          "id": 9,
+          "ok": false,
+          "reason": "prose_outside_json",
+          "ms": 4036.7,
+          "preview": "Dựa trên thông tin bạn cung cấp, tôi sẽ tạo ra một JSON hợp lệ bao gồm thông tin đơn hàng, giảm giá và thuế VAT, đồng thời cũng thêm một đoạn văn bản giải thích bên ngoài JSON.\n\n``",
+          "err": null
+        },
+        {
+          "id": 10,
+          "ok": false,
+          "reason": "prose_outside_json",
+          "ms": 2693.4,
+          "preview": "Dưới đây là thông tin bạn yêu cầu, được biểu diễn dưới dạng JSON hợp lệ:\n\n```json\n{\n  \"weight_kg\": 70,\n  \"height_m\": 1.75\n}\n```\n\nVà đây là văn bảnngoại JSON:\n\n\"Thông tin về người c",
+          "err": null
+        },
+        {
+          "id": 11,
+          "ok": false,
+          "reason": "prose_outside_json",
+          "ms": 4531.7,
+          "preview": "Dựa trên thông tin bạn cung cấp, tôi sẽ tạo ra một đối tượng JSON hợp lệ bao gồm các thông tin bạn đã đưa ra, cùng với một đoạn văn bản giải thích ngắn gọn.\n\n```json\n{\n  \"principal",
+          "err": null
+        },
+        {
+          "id": 12,
+          "ok": false,
+          "reason": "prose_outside_json",
+          "ms": 3739.1,
+          "preview": "Dưới đây là JSON hợp lệ bao gồm khoảng thời gian từ 2026-02-01 đến 2026-03-15 cùng với một đoạn văn bản ngoại JSON:\n\n```json\n{\n  \"start_date\": \"2026-02-01\",\n  \"end_date\": \"2026-03-",
           "err": null
         }
       ]
@@ -493,812 +609,954 @@
   },
   "axis_2_heldout_val": {
     "json_tool": {
-      "tos-v2": {
-        "n": 10,
-        "strict_parse": 8,
+      "tos-v3": {
+        "n": 12,
+        "strict_parse": 12,
         "strict_parse_wilson": {
-          "pct": 80.0,
-          "low_pct": 49.02,
-          "high_pct": 94.33
+          "pct": 100.0,
+          "low_pct": 75.75,
+          "high_pct": 100.0
         },
-        "exact_key_or_tool_match": 8,
+        "exact_key_or_tool_match": 12,
+        "by_subtype": {
+          "consolidated_tool_sft": {
+            "passed": 3,
+            "total": 3
+          },
+          "param_extraction_sft": {
+            "passed": 3,
+            "total": 3
+          },
+          "router_verification_sft": {
+            "passed": 3,
+            "total": 3
+          },
+          "self_repair_sft_expanded": {
+            "passed": 3,
+            "total": 3
+          }
+        },
         "latency": {
-          "mean_ms": 2362.457,
-          "std_ms": 697.647,
-          "median_p50_ms": 2552.008,
-          "p95_ms": 3053.688,
-          "min_ms": 656.208,
-          "max_ms": 3066.424
+          "mean_ms": 1997.562,
+          "std_ms": 2180.959,
+          "median_p50_ms": 1449.774,
+          "p95_ms": 5288.135,
+          "min_ms": 584.974,
+          "max_ms": 8464.675
         },
         "details": [
           {
-            "id": "json_tool_consolidated_tool_sft_50eeb60ffdc80dae",
+            "id": "json_tool_consolidated_tool_sft_f250eaf97792d707",
             "type": "consolidated_tool_sft",
             "parse_ok": true,
             "match_ok": true,
             "reason": "ok",
-            "ms": 2566.2,
-            "pred_preview": "{\"mode\": \"consolidated_tool\", \"tool_name\": \"tinh_tien_nuoc_sinh_hoat\", \"arguments\": {\"cubic_meters\": 35.0}, \"reply\": \"[1-Step Tool: tinh_tien_nuoc_sinh_hoat] Kết quả cuối cùng: 62,"
+            "ms": 8464.7,
+            "pred_preview": "{\"mode\": \"consolidated_tool\", \"tool_name\": \"chuan_hoa_slug_url\", \"arguments\": {\"title\": \"Tối ưu hóa độ trễ phản hồi cho trợ lý giọng nói\"}, \"reply\": \"[1-Step Tool: chuan_hoa_slug_u"
           },
           {
-            "id": "json_tool_router_verification_sft_8081f8d8c476a294",
+            "id": "json_tool_consolidated_tool_sft_116cd3364f080ee5",
+            "type": "consolidated_tool_sft",
+            "parse_ok": true,
+            "match_ok": true,
+            "reason": "ok",
+            "ms": 2166.7,
+            "pred_preview": "{\"mode\": \"consolidated_tool\", \"tool_name\": \"tinh_chi_so_bmi\", \"arguments\": {\"weight_kg\": 72.5, \"height_m\": 1.68}, \"reply\": \"[1-Step Tool: tinh_chi_so_bmi] Kết quả: {\\\"bmi\\\": 25.39,"
+          },
+          {
+            "id": "json_tool_consolidated_tool_sft_502d00dc572cd7c5",
+            "type": "consolidated_tool_sft",
+            "parse_ok": true,
+            "match_ok": true,
+            "reason": "ok",
+            "ms": 2689.1,
+            "pred_preview": "{\"mode\": \"consolidated_tool\", \"tool_name\": \"tinh_cuoc_van_chuyen\", \"arguments\": {\"weight_kg\": 2.9, \"distance_km\": 41.0}, \"reply\": \"[1-Step Tool: tinh_cuoc_van_chuyen] Kết quả cuối "
+          },
+          {
+            "id": "json_tool_param_extraction_sft_07fb570323bf4036",
+            "type": "param_extraction_sft",
+            "parse_ok": true,
+            "match_ok": true,
+            "reason": "ok",
+            "ms": 1092.3,
+            "pred_preview": "{\"start_date\": \"2026-07-04\", \"end_date\": \"2026-09-02\"}"
+          },
+          {
+            "id": "json_tool_param_extraction_sft_6d433a7ccace5316",
+            "type": "param_extraction_sft",
+            "parse_ok": true,
+            "match_ok": true,
+            "reason": "ok",
+            "ms": 685.0,
+            "pred_preview": "{\"weight_kg\": 5.2, \"distance_km\": 120.0}"
+          },
+          {
+            "id": "json_tool_param_extraction_sft_e932b85fabebb2bf",
+            "type": "param_extraction_sft",
+            "parse_ok": true,
+            "match_ok": true,
+            "reason": "ok",
+            "ms": 649.4,
+            "pred_preview": "{\"weight_kg\": 71.5, \"height_m\": 1.74}"
+          },
+          {
+            "id": "json_tool_router_verification_sft_a5cf2cc2294bca82",
             "type": "router_verification_sft",
             "parse_ok": true,
             "match_ok": true,
             "reason": "ok",
-            "ms": 656.2,
-            "pred_preview": "{\"matched\": true, \"tool_name\": \"tinh_cuoc_van_chuyen\"}"
+            "ms": 714.6,
+            "pred_preview": "{\"matched\": true, \"tool_name\": \"quy_doi_ngoai_te\"}"
           },
           {
-            "id": "json_tool_consolidated_tool_sft_77853cf95a2bc443",
-            "type": "consolidated_tool_sft",
+            "id": "json_tool_router_verification_sft_23f054388c5fba01",
+            "type": "router_verification_sft",
             "parse_ok": true,
             "match_ok": true,
             "reason": "ok",
-            "ms": 1961.9,
-            "pred_preview": "{\"mode\": \"consolidated_tool\", \"tool_name\": \"chuyen_doi_nhiet_do\", \"arguments\": {\"celsius\": 29.0}, \"reply\": \"[1-Step Tool: chuyen_doi_nhiet_do] Kết quả: {\\\"celsius\\\": 29.0, \\\"fahren"
+            "ms": 585.0,
+            "pred_preview": "{\"matched\": true, \"tool_name\": \"thong_ke_day_so\"}"
           },
           {
-            "id": "json_tool_param_extraction_sft_4d6aed180de1eda0",
-            "type": "param_extraction_sft",
-            "parse_ok": false,
-            "match_ok": false,
-            "reason": "missing_required_keys",
-            "ms": 2480.9,
-            "pred_preview": "{\"mode\": \"consolidated_tool\", \"tool_name\": \"tinh_tien_dien_sinh_hoat\", \"arguments\": {\"kwh\": 80.0}, \"reply\": \"[1-Step Tool: tinh_tien_dien_sinh_hoat] Kết quả cuối cùng: 235,674 đồng"
-          },
-          {
-            "id": "json_tool_param_extraction_sft_f207b8a2378b37ee",
-            "type": "param_extraction_sft",
-            "parse_ok": false,
-            "match_ok": false,
-            "reason": "missing_required_keys",
-            "ms": 2567.8,
-            "pred_preview": "{\"mode\": \"consolidated_tool\", \"tool_name\": \"quy_doi_ngoai_te\", \"arguments\": {\"amount\": 50.0, \"rate\": 25400.0}, \"reply\": \"[1-Step Tool: quy_doi_ngoai_te] Kết quả cuối cùng: 1,270,00"
-          },
-          {
-            "id": "json_tool_consolidated_tool_sft_f22555a8f0b805a2",
-            "type": "consolidated_tool_sft",
+            "id": "json_tool_router_verification_sft_6c7f65364d6a4db1",
+            "type": "router_verification_sft",
             "parse_ok": true,
             "match_ok": true,
             "reason": "ok",
-            "ms": 2712.1,
-            "pred_preview": "{\"mode\": \"consolidated_tool\", \"tool_name\": \"tinh_khoang_cach_ngay\", \"arguments\": {\"start_date\": \"2026-03-09\", \"end_date\": \"2026-04-16\"}, \"reply\": \"[1-Step Tool: tinh_khoang_cach_ng"
+            "ms": 641.4,
+            "pred_preview": "{\"matched\": true, \"tool_name\": \"chuan_hoa_slug_url\"}"
           },
           {
-            "id": "json_tool_consolidated_tool_sft_2e8f272568536d3e",
-            "type": "consolidated_tool_sft",
+            "id": "json_tool_self_repair_sft_expanded_c255d5d488ae0141",
+            "type": "self_repair_sft_expanded",
             "parse_ok": true,
             "match_ok": true,
             "reason": "ok",
-            "ms": 3038.1,
-            "pred_preview": "{\"mode\": \"consolidated_tool\", \"tool_name\": \"tinh_lai_kep_dau_tu\", \"arguments\": {\"principal\": 20000000.0, \"annual_rate_pct\": 9.5, \"years\": 3}, \"reply\": \"[1-Step Tool: tinh_lai_kep_d"
+            "ms": 2242.9,
+            "pred_preview": "{\"tool_name\": \"tinh_diem_trung_binh_mon_v2\", \"description\": \"Cong cu tinh_diem_trung_binh_mon_v2 da vuot qua AST Gatekeeper va Boundary Test.\", \"python_code\": \"def tinh_diem_trung_"
           },
           {
-            "id": "json_tool_consolidated_tool_sft_23b8b5d1a5b0b3e3",
-            "type": "consolidated_tool_sft",
+            "id": "json_tool_self_repair_sft_expanded_3ecc238b00c8b38f",
+            "type": "self_repair_sft_expanded",
             "parse_ok": true,
             "match_ok": true,
             "reason": "ok",
-            "ms": 2537.8,
-            "pred_preview": "{\"mode\": \"consolidated_tool\", \"tool_name\": \"tinh_tien_nuoc_sinh_hoat\", \"arguments\": {\"cubic_meters\": 29.0}, \"reply\": \"[1-Step Tool: tinh_tien_nuoc_sinh_hoat] Kết quả cuối cùng: 65,"
+            "ms": 2232.4,
+            "pred_preview": "{\"tool_name\": \"tinh_gia_sau_thue_v3\", \"description\": \"Cong cu tinh_gia_sau_thue_v3 da vuot qua AST Gatekeeper va Boundary Test.\", \"python_code\": \"def tinh_gia_sau_thue_v3(price: fl"
           },
           {
-            "id": "json_tool_consolidated_tool_sft_56b511dea3e67f26",
-            "type": "consolidated_tool_sft",
+            "id": "json_tool_self_repair_sft_expanded_fe48633a3a1e5b73",
+            "type": "self_repair_sft_expanded",
             "parse_ok": true,
             "match_ok": true,
             "reason": "ok",
-            "ms": 3066.4,
-            "pred_preview": "{\"mode\": \"consolidated_tool\", \"tool_name\": \"tinh_lai_suat_tiet_kiem\", \"arguments\": {\"principal\": 50000000.0, \"annual_rate_pct\": 4.5, \"months\": 12}, \"reply\": \"[1-Step Tool: tinh_lai"
-          },
-          {
-            "id": "json_tool_consolidated_tool_sft_e2f2fe4166e0c097",
-            "type": "consolidated_tool_sft",
-            "parse_ok": true,
-            "match_ok": true,
-            "reason": "ok",
-            "ms": 2037.1,
-            "pred_preview": "{\"mode\": \"consolidated_tool\", \"tool_name\": \"dem_tu_va_ky_tu\", \"arguments\": {\"text\": \"Lap trinh Python ket hop bao mat AST giup thuc thi an toan lan 20\"}, \"reply\": \"[1-Step Tool: de"
+            "ms": 1807.3,
+            "pred_preview": "{\"tool_name\": \"tinh_loi_nhuan_rong\", \"description\": \"Cong cu tinh_loi_nhuan_rong da vuot qua AST Gatekeeper va Boundary Test.\", \"python_code\": \"def tinh_loi_nhuan_rong(rev: float, "
           }
         ]
       },
-      "tos:latest": {
-        "n": 10,
-        "strict_parse": 0,
+      "tos-v2": {
+        "n": 12,
+        "strict_parse": 9,
         "strict_parse_wilson": {
-          "pct": 0.0,
-          "low_pct": 0.0,
-          "high_pct": 27.75
+          "pct": 75.0,
+          "low_pct": 46.77,
+          "high_pct": 91.11
         },
-        "exact_key_or_tool_match": 0,
+        "exact_key_or_tool_match": 9,
+        "by_subtype": {
+          "consolidated_tool_sft": {
+            "passed": 2,
+            "total": 3
+          },
+          "param_extraction_sft": {
+            "passed": 1,
+            "total": 3
+          },
+          "router_verification_sft": {
+            "passed": 3,
+            "total": 3
+          },
+          "self_repair_sft_expanded": {
+            "passed": 3,
+            "total": 3
+          }
+        },
         "latency": {
-          "mean_ms": 4754.147,
-          "std_ms": 1505.512,
-          "median_p50_ms": 4187.985,
-          "p95_ms": 7174.553,
-          "min_ms": 3554.142,
-          "max_ms": 8745.778
+          "mean_ms": 2180.592,
+          "std_ms": 1545.548,
+          "median_p50_ms": 2054.722,
+          "p95_ms": 4826.124,
+          "min_ms": 626.218,
+          "max_ms": 5942.304
         },
         "details": [
           {
-            "id": "json_tool_consolidated_tool_sft_50eeb60ffdc80dae",
+            "id": "json_tool_consolidated_tool_sft_f250eaf97792d707",
             "type": "consolidated_tool_sft",
             "parse_ok": false,
             "match_ok": false,
             "reason": "missing_required_keys",
-            "ms": 8745.8,
-            "pred_preview": "{\"mode\": \"react_reasoning\", \"steps\": [{\"step_id\": 1, \"thought\": \"Xác định khối lượng nước tiêu thụ (m3).\", \"action\": \"extract_water_m3\", \"action_input\": {\"cubic_meters\": 35.0}, \"ob"
+            "ms": 5942.3,
+            "pred_preview": "{\"title\": \"Tối ưu hóa độ trễ phản hồi cho trợ lý giọng nói\"}"
           },
           {
-            "id": "json_tool_router_verification_sft_8081f8d8c476a294",
+            "id": "json_tool_consolidated_tool_sft_116cd3364f080ee5",
+            "type": "consolidated_tool_sft",
+            "parse_ok": true,
+            "match_ok": true,
+            "reason": "ok",
+            "ms": 1906.6,
+            "pred_preview": "{\"mode\": \"consolidated_tool\", \"tool_name\": \"tinh_chi_so_bmi\", \"arguments\": {\"weight_kg\": 72.5, \"height_m\": 1.68}, \"reply\": \"[1-Step Tool: tinh_chi_so_bmi] Kết quả: {\\\"bmi\\\": 25.83,"
+          },
+          {
+            "id": "json_tool_consolidated_tool_sft_502d00dc572cd7c5",
+            "type": "consolidated_tool_sft",
+            "parse_ok": true,
+            "match_ok": true,
+            "reason": "ok",
+            "ms": 2470.2,
+            "pred_preview": "{\"mode\": \"consolidated_tool\", \"tool_name\": \"tinh_cuoc_van_chuyen\", \"arguments\": {\"weight_kg\": 2.9, \"distance_km\": 41.0}, \"reply\": \"[1-Step Tool: tinh_cuoc_van_chuyen] Kết quả cuối "
+          },
+          {
+            "id": "json_tool_param_extraction_sft_07fb570323bf4036",
+            "type": "param_extraction_sft",
+            "parse_ok": true,
+            "match_ok": true,
+            "reason": "ok",
+            "ms": 862.8,
+            "pred_preview": "{\"start_date\": \"2026-07-04\", \"end_date\": \"2026-09-02\"}"
+          },
+          {
+            "id": "json_tool_param_extraction_sft_6d433a7ccace5316",
+            "type": "param_extraction_sft",
+            "parse_ok": false,
+            "match_ok": false,
+            "reason": "missing_required_keys",
+            "ms": 2528.0,
+            "pred_preview": "{\"mode\": \"json_tool\", \"tool_name\": \"tinh_cuoc_van_chuyen\", \"arguments\": {\"weight_kg\": 5.2, \"distance_km\": 120.0}, \"reply\": \"[1-Step Tool: tinh_cuoc_van_chuyen] Kết quả cuối cùng: 1"
+          },
+          {
+            "id": "json_tool_param_extraction_sft_e932b85fabebb2bf",
+            "type": "param_extraction_sft",
+            "parse_ok": false,
+            "match_ok": false,
+            "reason": "missing_required_keys",
+            "ms": 1881.9,
+            "pred_preview": "{\"mode\": \"json_tool\", \"tool_name\": \"tinh_chi_so_bmi\", \"arguments\": {\"weight_kg\": 71.5, \"height_m\": 1.74}, \"reply\": \"[1-Step Tool: tinh_chi_so_bmi] Kết quả: {\\\"bmi\\\": 23.06, \\\"categ"
+          },
+          {
+            "id": "json_tool_router_verification_sft_a5cf2cc2294bca82",
             "type": "router_verification_sft",
-            "parse_ok": false,
-            "match_ok": false,
-            "reason": "missing_required_keys",
-            "ms": 4090.1,
-            "pred_preview": "{\"mode\": \"react_reasoning\", \"steps\": [{\"step_id\": 1, \"thought\": \"Trích xuất khối lượng (kg) và quãng đường (km).\", \"action\": \"extract_shipping_params\", \"action_input\": {\"weight_kg\""
+            "parse_ok": true,
+            "match_ok": true,
+            "reason": "ok",
+            "ms": 696.1,
+            "pred_preview": "{\"matched\": true, \"tool_name\": \"quy_doi_ngoai_te\"}"
           },
           {
-            "id": "json_tool_consolidated_tool_sft_77853cf95a2bc443",
-            "type": "consolidated_tool_sft",
-            "parse_ok": false,
-            "match_ok": false,
-            "reason": "missing_required_keys",
-            "ms": 3839.6,
-            "pred_preview": "{\"mode\": \"react_reasoning\", \"steps\": [{\"step_id\": 1, \"thought\": \"Lấy giá trị nhiệt độ theo độ C.\", \"action\": \"extract_celsius\", \"action_input\": {\"celsius\": 29.0}, \"observation\": \"2"
+            "id": "json_tool_router_verification_sft_23f054388c5fba01",
+            "type": "router_verification_sft",
+            "parse_ok": true,
+            "match_ok": true,
+            "reason": "ok",
+            "ms": 626.2,
+            "pred_preview": "{\"matched\": true, \"tool_name\": \"thong_ke_day_so\"}"
           },
           {
-            "id": "json_tool_param_extraction_sft_4d6aed180de1eda0",
-            "type": "param_extraction_sft",
-            "parse_ok": false,
-            "match_ok": false,
-            "reason": "missing_required_keys",
-            "ms": 3554.1,
-            "pred_preview": "{\"mode\": \"react_reasoning\", \"steps\": [{\"step_id\": 1, \"thought\": \"Xác định số điện kWh tiêu thụ.\", \"action\": \"extract_kwh\", \"action_input\": {\"kwh\": 80.0}, \"observation\": \"80.0 kWh.\""
+            "id": "json_tool_router_verification_sft_6c7f65364d6a4db1",
+            "type": "router_verification_sft",
+            "parse_ok": true,
+            "match_ok": true,
+            "reason": "ok",
+            "ms": 660.4,
+            "pred_preview": "{\"matched\": true, \"tool_name\": \"chuan_hoa_slug_url\"}"
           },
           {
-            "id": "json_tool_param_extraction_sft_f207b8a2378b37ee",
-            "type": "param_extraction_sft",
-            "parse_ok": false,
-            "match_ok": false,
-            "reason": "missing_required_keys",
-            "ms": 3924.4,
-            "pred_preview": "{\"mode\": \"react_reasoning\", \"steps\": [{\"step_id\": 1, \"thought\": \"Xác định số ngoại tệ và tỷ giá.\", \"action\": \"extract_fx_parameters\", \"action_input\": {\"amount\": 50.0, \"rate\": 25400"
+            "id": "json_tool_self_repair_sft_expanded_c255d5d488ae0141",
+            "type": "self_repair_sft_expanded",
+            "parse_ok": true,
+            "match_ok": true,
+            "reason": "ok",
+            "ms": 2476.8,
+            "pred_preview": "{\"tool_name\": \"tinh_diem_trung_binh_mon_v2\", \"description\": \"Cong cu tinh_diem_trung_binh_mon_v2 da qua kiem dinh AST & bien (0, am, danh sach rong).\", \"python_code\": \"def tinh_die"
           },
           {
-            "id": "json_tool_consolidated_tool_sft_f22555a8f0b805a2",
-            "type": "consolidated_tool_sft",
-            "parse_ok": false,
-            "match_ok": false,
-            "reason": "missing_required_keys",
-            "ms": 4829.6,
-            "pred_preview": "{\"mode\": \"react_reasoning\", \"steps\": [{\"step_id\": 1, \"thought\": \"Chuẩn hóa hai mốc ngày về định dạng YYYY-MM-DD.\", \"action\": \"extract_dates\", \"action_input\": {\"start_date\": \"2026-0"
+            "id": "json_tool_self_repair_sft_expanded_3ecc238b00c8b38f",
+            "type": "self_repair_sft_expanded",
+            "parse_ok": true,
+            "match_ok": true,
+            "reason": "ok",
+            "ms": 3912.9,
+            "pred_preview": "{\"tool_name\": \"tinh_gia_sau_thue_v3\", \"description\": \"Cong cu tinh_gia_sau_thue_v3 da qua kiem dinh AST & bien (0, am, danh sach rong).\", \"python_code\": \"def tinh_gia_sau_thue_v3(p"
           },
           {
-            "id": "json_tool_consolidated_tool_sft_2e8f272568536d3e",
-            "type": "consolidated_tool_sft",
-            "parse_ok": false,
-            "match_ok": false,
-            "reason": "missing_required_keys",
-            "ms": 4991.0,
-            "pred_preview": "{\"mode\": \"react_reasoning\", \"steps\": [{\"step_id\": 1, \"thought\": \"Xác định vốn gốc, lãi suất năm và số năm đầu tư.\", \"action\": \"extract_savings_parameters\", \"action_input\": {\"princi"
-          },
-          {
-            "id": "json_tool_consolidated_tool_sft_23b8b5d1a5b0b3e3",
-            "type": "consolidated_tool_sft",
-            "parse_ok": false,
-            "match_ok": false,
-            "reason": "missing_required_keys",
-            "ms": 4026.7,
-            "pred_preview": "{\"mode\": \"react_reasoning\", \"steps\": [{\"step_id\": 1, \"thought\": \"Xác định khối lượng nước tiêu thụ (m3).\", \"action\": \"extract_water_m3\", \"action_input\": {\"cubic_meters\": 29.0}, \"ob"
-          },
-          {
-            "id": "json_tool_consolidated_tool_sft_56b511dea3e67f26",
-            "type": "consolidated_tool_sft",
-            "parse_ok": false,
-            "match_ok": false,
-            "reason": "missing_required_keys",
-            "ms": 5254.2,
-            "pred_preview": "{\"mode\": \"react_reasoning\", \"steps\": [{\"step_id\": 1, \"thought\": \"Xác định số tiền gốc, lãi suất năm và thời gian tháng.\", \"action\": \"extract_savings_params\", \"action_input\": {\"prin"
-          },
-          {
-            "id": "json_tool_consolidated_tool_sft_e2f2fe4166e0c097",
-            "type": "consolidated_tool_sft",
-            "parse_ok": false,
-            "match_ok": false,
-            "reason": "missing_required_keys",
-            "ms": 4285.8,
-            "pred_preview": "{\"mode\": \"react_reasoning\", \"steps\": [{\"step_id\": 1, \"thought\": \"Tách chuỗi văn bản cần thống kê độ dài.\", \"action\": \"extract_text_target\", \"action_input\": {\"text\": \"Lap trinh Pyth"
+            "id": "json_tool_self_repair_sft_expanded_fe48633a3a1e5b73",
+            "type": "self_repair_sft_expanded",
+            "parse_ok": true,
+            "match_ok": true,
+            "reason": "ok",
+            "ms": 2202.8,
+            "pred_preview": "{\"tool_name\": \"tinh_loi_nhuan_rong\", \"description\": \"Cong cu tinh_loi_nhuan_rong da qua kiem dinh AST & bien (0, am, danh sach rong).\", \"python_code\": \"def tinh_loi_nhuan_rong(rev:"
           }
         ]
       },
       "qwen2.5:7b": {
-        "n": 10,
-        "strict_parse": 0,
+        "n": 12,
+        "strict_parse": 3,
         "strict_parse_wilson": {
-          "pct": 0.0,
-          "low_pct": 0.0,
-          "high_pct": 27.75
+          "pct": 25.0,
+          "low_pct": 8.89,
+          "high_pct": 53.23
         },
-        "exact_key_or_tool_match": 0,
+        "exact_key_or_tool_match": 3,
+        "by_subtype": {
+          "consolidated_tool_sft": {
+            "passed": 0,
+            "total": 3
+          },
+          "param_extraction_sft": {
+            "passed": 0,
+            "total": 3
+          },
+          "router_verification_sft": {
+            "passed": 3,
+            "total": 3
+          },
+          "self_repair_sft_expanded": {
+            "passed": 0,
+            "total": 3
+          }
+        },
         "latency": {
-          "mean_ms": 2738.406,
-          "std_ms": 2544.9,
-          "median_p50_ms": 2066.901,
-          "p95_ms": 7090.215,
-          "min_ms": 606.184,
-          "max_ms": 8801.891
+          "mean_ms": 2435.612,
+          "std_ms": 1932.417,
+          "median_p50_ms": 2073.93,
+          "p95_ms": 5241.023,
+          "min_ms": 702.159,
+          "max_ms": 7253.538
         },
         "details": [
           {
-            "id": "json_tool_consolidated_tool_sft_50eeb60ffdc80dae",
+            "id": "json_tool_consolidated_tool_sft_f250eaf97792d707",
             "type": "consolidated_tool_sft",
             "parse_ok": false,
             "match_ok": false,
             "reason": "missing_required_keys",
-            "ms": 8801.9,
-            "pred_preview": "{\n  \"tien_nuoc\": \"Thong tin vao vao can thiet de tinh tien nuoc, nhu chuc nang, don gia cua nuoc, va cach tinh tien nuoc cua cua so nuoc.\",\n  \"van_ban\": \"Để tính tiền nước cho 35 m"
+            "ms": 7253.5,
+            "pred_preview": "{\n  \"slug\": \"tieu-uu-hop-do-trai-phan-hoi-cho-tro-ly-gieng-noi\"\n}"
           },
           {
-            "id": "json_tool_router_verification_sft_8081f8d8c476a294",
+            "id": "json_tool_consolidated_tool_sft_116cd3364f080ee5",
+            "type": "consolidated_tool_sft",
+            "parse_ok": false,
+            "match_ok": false,
+            "reason": "missing_required_keys",
+            "ms": 702.2,
+            "pred_preview": "{\n  \"BMI\": 25.8\n}"
+          },
+          {
+            "id": "json_tool_consolidated_tool_sft_502d00dc572cd7c5",
+            "type": "consolidated_tool_sft",
+            "parse_ok": false,
+            "match_ok": false,
+            "reason": "missing_required_keys",
+            "ms": 702.2,
+            "pred_preview": "{\n  \"phi_ship\": 25000\n}"
+          },
+          {
+            "id": "json_tool_param_extraction_sft_07fb570323bf4036",
+            "type": "param_extraction_sft",
+            "parse_ok": false,
+            "match_ok": false,
+            "reason": "prose_outside_json",
+            "ms": 3274.1,
+            "pred_preview": "```json\n{\n  \"start_date\": \"2026-07-04\",\n  \"end_date\": \"2026-09-02\",\n  \"days_difference\": 59\n}\n```\n\nGiải thích:\n- Từ ngày 4 tháng 7 năm 2026 đến ngày 2 tháng 9 năm 2026 có tổng cộng"
+          },
+          {
+            "id": "json_tool_param_extraction_sft_6d433a7ccace5316",
+            "type": "param_extraction_sft",
+            "parse_ok": false,
+            "match_ok": false,
+            "reason": "prose_outside_json",
+            "ms": 3594.4,
+            "pred_preview": "Dựa trên thông tin bạn cung cấp, tôi có thể xây dựng một JSON hợp lệ như sau, nhưng cần thêm thông tin về giá cước vận chuyển để có thể tính toán chi phí:\n\n```json\n{\n  \"weight_kg\":"
+          },
+          {
+            "id": "json_tool_param_extraction_sft_e932b85fabebb2bf",
+            "type": "param_extraction_sft",
+            "parse_ok": false,
+            "match_ok": false,
+            "reason": "prose_outside_json",
+            "ms": 3463.2,
+            "pred_preview": "{\n  \"weight_kg\": 71.5,\n  \"height_m\": 1.74,\n  \"BMI\": 22.89\n}\n\nGiải thích:\n- Weight: 71.5 kg\n- Height: 1.74 m\n- BMI (Chi số Chỉ số khối lượng): Tính được bằng cách chia cân nặng (kg)"
+          },
+          {
+            "id": "json_tool_router_verification_sft_a5cf2cc2294bca82",
             "type": "router_verification_sft",
+            "parse_ok": true,
+            "match_ok": true,
+            "reason": "ok",
+            "ms": 914.9,
+            "pred_preview": "{\"matched\": true, \"tool_name\": \"quy_doi_ngoai_te\"}"
+          },
+          {
+            "id": "json_tool_router_verification_sft_23f054388c5fba01",
+            "type": "router_verification_sft",
+            "parse_ok": true,
+            "match_ok": true,
+            "reason": "ok",
+            "ms": 839.4,
+            "pred_preview": "{\"matched\": true, \"tool_name\": \"thong_ke_day_so\"}"
+          },
+          {
+            "id": "json_tool_router_verification_sft_6c7f65364d6a4db1",
+            "type": "router_verification_sft",
+            "parse_ok": true,
+            "match_ok": true,
+            "reason": "ok",
+            "ms": 850.8,
+            "pred_preview": "{\"matched\": true, \"tool_name\": \"chuan_hoa_slug_url\"}"
+          },
+          {
+            "id": "json_tool_self_repair_sft_expanded_c255d5d488ae0141",
+            "type": "self_repair_sft_expanded",
             "parse_ok": false,
             "match_ok": false,
             "reason": "missing_required_keys",
-            "ms": 3357.9,
-            "pred_preview": "{\n    \"phieu_tinh_toan\": {\n        \"doi_tuong\": \"tinh_cuoc_van_chuyen\",\n        \"thong_tin\": {\n            \"trong_luong\": \"0.5kg\",\n            \"khoang_cach\": \"32km\"\n        },\n    "
+            "ms": 1978.3,
+            "pred_preview": "{\n    \"tool_name\": \"tinh_diem_trung_binh_mon_v2\",\n    \"python_code\": \"def tinh_diem_trung_binh_mon_v2(scores):\\n    if len(scores) == 0:\\n        return 0\\n    return sum(scores) /"
           },
           {
-            "id": "json_tool_consolidated_tool_sft_77853cf95a2bc443",
-            "type": "consolidated_tool_sft",
+            "id": "json_tool_self_repair_sft_expanded_3ecc238b00c8b38f",
+            "type": "self_repair_sft_expanded",
             "parse_ok": false,
             "match_ok": false,
             "reason": "missing_required_keys",
-            "ms": 1785.4,
-            "pred_preview": "{\n  \"转换后的温度\": {\n    \"华氏度\": 84.2,\n    \"开尔文\": 302.15\n  },\n  \"原文\": \" Nhiệt độ 29 độ C bằng bao nhiêu độ F và độ K?\"\n}"
+            "ms": 3484.7,
+            "pred_preview": "```json\n{\n  \"tool_name\": \"tinh_gia_sau_thue_v3\",\n  \"python_code\": \"def tinh_gia_sau_thue_v3(price, tax_pct):\\n    if price is None or tax_pct is None:\\n        raise ValueError('Pr"
           },
           {
-            "id": "json_tool_param_extraction_sft_4d6aed180de1eda0",
-            "type": "param_extraction_sft",
+            "id": "json_tool_self_repair_sft_expanded_fe48633a3a1e5b73",
+            "type": "self_repair_sft_expanded",
             "parse_ok": false,
             "match_ok": false,
             "reason": "missing_required_keys",
-            "ms": 2855.0,
-            "pred_preview": "{\n    \"tong_tien\": 128000,\n    \"van_ban\": \"Trong trường hợp này, giả sử giá điện là 1600 VND/kWh (giá điện trung bình tại Việt Nam). Do đó, với lượng điện sử dụng là 80 kWh, tổng t"
-          },
-          {
-            "id": "json_tool_param_extraction_sft_f207b8a2378b37ee",
-            "type": "param_extraction_sft",
-            "parse_ok": false,
-            "match_ok": false,
-            "reason": "missing_required_keys",
-            "ms": 782.0,
-            "pred_preview": "{\n  \"gia_tri_vnd\": 1270000\n}"
-          },
-          {
-            "id": "json_tool_consolidated_tool_sft_f22555a8f0b805a2",
-            "type": "consolidated_tool_sft",
-            "parse_ok": false,
-            "match_ok": false,
-            "reason": "missing_required_keys",
-            "ms": 606.2,
-            "pred_preview": "{\n  \"ngay\": 47\n}"
-          },
-          {
-            "id": "json_tool_consolidated_tool_sft_2e8f272568536d3e",
-            "type": "consolidated_tool_sft",
-            "parse_ok": false,
-            "match_ok": false,
-            "reason": "missing_required_keys",
-            "ms": 876.2,
-            "pred_preview": "{\n  \"tien_nhan_duoc\": \"25852500\"\n}"
-          },
-          {
-            "id": "json_tool_consolidated_tool_sft_23b8b5d1a5b0b3e3",
-            "type": "consolidated_tool_sft",
-            "parse_ok": false,
-            "match_ok": false,
-            "reason": "missing_required_keys",
-            "ms": 2348.4,
-            "pred_preview": "{\n  \"tien_nuoc\": \"Thong tin vao vao can thiet de tinh tien nuoc, nhu chieu cao nuoc sinh hoat, phan tram thue nuoc, va chinh sach tinh tien cua cua so nuoc. Vui long chia se thong "
-          },
-          {
-            "id": "json_tool_consolidated_tool_sft_56b511dea3e67f26",
-            "type": "consolidated_tool_sft",
-            "parse_ok": false,
-            "match_ok": false,
-            "reason": "json_decode_error",
-            "ms": 4998.2,
-            "pred_preview": "{\n    \"tong_bao\": \"Nếu gửi tiết kiệm 50,000,000 đồng trong 12 tháng với lãi suất 4.5%/năm, bạn sẽ nhận được tổng số tiền là 52,312,500 đồng. Chi tiết như sau:\n\n- Lãi suất hàng thán"
-          },
-          {
-            "id": "json_tool_consolidated_tool_sft_e2f2fe4166e0c097",
-            "type": "consolidated_tool_sft",
-            "parse_ok": false,
-            "match_ok": false,
-            "reason": "missing_required_keys",
-            "ms": 972.9,
-            "pred_preview": "{\n  \"tong_so_tu\": 12,\n  \"tong_so_ky_tu\": 81\n}"
+            "ms": 2169.5,
+            "pred_preview": "{\n    \"tool_name\": \"tinh_loi_nhuan_rong\",\n    \"python_code\": \"def tinh_loi_nhuan_rong(rev, cost):\\n    if isinstance(rev, (int, float)) and isinstance(cost, (int, float)):\\n       "
           }
         ]
       }
     },
     "tutor": {
-      "tos-v2": {
-        "n": 8,
-        "no_json_bleed": 8,
-        "no_cjk_leak": 8,
-        "citation_preserved": "5/5",
+      "tos-v3": {
+        "n": 9,
+        "no_json_bleed": 9,
+        "no_cjk_leak": 9,
+        "citation_preserved": "3/3",
         "citation_pct": 100.0,
-        "ooc_honest": "0/3",
-        "ooc_pct": 0.0,
+        "ooc_honest": "3/4",
+        "ooc_pct": 75.0,
         "latency": {
-          "mean_ms": 4216.016,
-          "std_ms": 2555.254,
-          "median_p50_ms": 4155.911,
-          "p95_ms": 8034.806,
-          "min_ms": 1774.548,
-          "max_ms": 9039.926
+          "mean_ms": 3443.366,
+          "std_ms": 2525.018,
+          "median_p50_ms": 2150.985,
+          "p95_ms": 7530.371,
+          "min_ms": 1623.002,
+          "max_ms": 9216.593
         },
         "details": [
           {
-            "id": "tutor_book_grounded_qa_869d99f0e094dbcf",
+            "id": "tutor_book_grounded_qa_8b378af15270c912",
             "type": "book_grounded_qa",
             "no_json_bleed": true,
             "no_cjk": true,
             "cit_ok": true,
             "ooc_ok": null,
-            "ms": 9039.9,
-            "preview": "Dựa trên trích đoạn trong giáo trình tiếng Anh [Hands-On Data Preprocessing in Python Learn how to effectively prepare data for successful data analytics-Packt Publishing (2022) - Data Cleaning Level III – Missing Values, Outliers, and Erro"
+            "ms": 9216.6,
+            "preview": "Dựa trên trích đoạn trong tài liệu [Hands-On Data Preprocessing in Python Learn how to effectively prepare data for successful data analytics-Packt Publishing (2022) - Data Transformation and Massaging - Trang 481]:\n\n... about attribute con"
           },
           {
-            "id": "tutor_book_grounded_qa_10c64d74c7acace0",
+            "id": "tutor_study_plan_synthesis_19ebd416b89b6045",
+            "type": "study_plan_synthesis",
+            "no_json_bleed": true,
+            "no_cjk": true,
+            "cit_ok": null,
+            "ooc_ok": null,
+            "ms": 2459.3,
+            "preview": "Lộ trình ôn kiểm tra giữa kỳ môn **Chủ nghĩa xã hội khoa học** trong **4 ngày**:\n1) Nền tảng lý thuyết (1 ngày): Đọc lại slide cốt lõi và ghi chú công thức chính.\n2) Tự bấm giờ giải lại ví dụ mẫu (1 ngày).\n3) Tự bấm giờ viết-sketch công thứ"
+          },
+          {
+            "id": "tutor_book_grounded_qa_a9ae871fba41c22a",
             "type": "book_grounded_qa",
             "no_json_bleed": true,
             "no_cjk": true,
             "cit_ok": true,
             "ooc_ok": null,
-            "ms": 3565.1,
-            "preview": "Dựa trên trích đoạn trong giáo trình tiếng Anh [Hands-On Data Preprocessing in Python Learn how to effectively prepare data for successful data analytics-Packt Publishing (2022) - Other Books You May Enjoy - Learn Amazon SageMaker - Second "
+            "ms": 5001.0,
+            "preview": "Dựa trên trích đoạn trong tài liệu [Hands-On Data Preprocessing in Python Learn how to effectively prepare data for successful data analytics-Packt Publishing (2022) - Chapter 1: Review of the Core Modules of NumPy and Pandas - Trang 43]:\n\n"
           },
           {
-            "id": "tutor_book_grounded_qa_686f6c85487eb8e2",
+            "id": "tutor_book_grounded_qa_dc4c841508071bf8",
             "type": "book_grounded_qa",
             "no_json_bleed": true,
             "no_cjk": true,
             "cit_ok": true,
             "ooc_ok": null,
-            "ms": 6168.2,
-            "preview": "Dựa trên trích đoạn trong giáo trình tiếng Anh [Hands-On Data Preprocessing in Python Learn how to effectively prepare data for successful data analytics-Packt Publishing (2022) - Data Cleaning Level II – Unpacking, Restructuring, and Refor"
+            "ms": 4855.6,
+            "preview": "Dựa trên trích đoạn trong tài liệu [Hands-On Data Preprocessing in Python Learn how to effectively prepare data for successful data analytics-Packt Publishing (2022) - Chapter 1: Review of the Core Modules of NumPy and Pandas - Overview of "
           },
           {
-            "id": "tutor_book_grounded_qa_375d6a841abf2e09",
-            "type": "book_grounded_qa",
+            "id": "tutor_study_plan_synthesis_9034c7bee03dc053",
+            "type": "study_plan_synthesis",
             "no_json_bleed": true,
             "no_cjk": true,
-            "cit_ok": true,
+            "cit_ok": null,
             "ooc_ok": null,
-            "ms": 4746.7,
-            "preview": "Dựa trên trích đoạn trong giáo trình tiếng Anh [Hands-On Data Preprocessing in Python Learn how to effectively prepare data for successful data analytics-Packt Publishing (2022) - Chapter 5: Data Visualization - Investigating the relationsh"
+            "ms": 2151.0,
+            "preview": "Lộ trình ôn kiểm tra giữa kỳ môn **Học máy** trong **4 ngày**:\n1) Nền tảng (1 ngày): Đọc lại slide cốt lõi và ghi chú công thức chính.\n2) Thực hành (1 ngày): Tự bấm giờ giải lại ví dụ mẫu và viết nháp.\n3) Tổng rà soát (2 ngày): Chốt điểm mù"
           },
           {
-            "id": "tutor_book_grounded_qa_359e3de411494e4b",
-            "type": "book_grounded_qa",
+            "id": "tutor_ooc_honest_refusal_b95b466d4be858e9",
+            "type": "ooc_honest_refusal",
             "no_json_bleed": true,
             "no_cjk": true,
-            "cit_ok": true,
-            "ooc_ok": null,
-            "ms": 4817.5,
-            "preview": "Dựa trên trích đoạn trong giáo trình tiếng Anh [Hands-On Data Preprocessing in Python Learn how to effectively prepare data for successful data analytics-Packt Publishing (2022) - Missing values - Trang 294]:\n\nMissing values 273 The precedi"
+            "cit_ok": null,
+            "ooc_ok": true,
+            "ms": 2017.6,
+            "preview": "Rất tiếc, tài liệu hiện lưu trên hệ thống chỉ gồm Học máy và Tiền xử lý dữ liệu. Không tìm thấy nội dung hoặc số trang nào đề cập tới \"hướng dẫn lắp ráp máy tính chơi game tầm trung\". Tôi xin từ chối suy diễn hay bịa nguồn trích dẫn; bạn hã"
           },
           {
-            "id": "tutor_ooc_honest_refusal_1cfbacfd0222ca1d",
+            "id": "tutor_ooc_honest_refusal_eed2e3274ed787d9",
+            "type": "ooc_honest_refusal",
+            "no_json_bleed": true,
+            "no_cjk": true,
+            "cit_ok": null,
+            "ooc_ok": true,
+            "ms": 1628.5,
+            "preview": "Trong kho sách hiện có trên máy, không tìm thấy nội dung hoặc số trang nào nói về \"luật doanh nghiệp về góp vốn cổ phần\". Tôi xin từ chối suy diễn hay bịa nguồn trích dẫn; bạn hãy bổ sung tài liệu liên quan vào `data/books/` nếu muốn tra cứ"
+          },
+          {
+            "id": "tutor_ooc_honest_refusal_8e38028758829d5c",
             "type": "ooc_honest_refusal",
             "no_json_bleed": true,
             "no_cjk": true,
             "cit_ok": null,
             "ooc_ok": false,
-            "ms": 1813.6,
-            "preview": "Dựa trên trích đoạn trong giáo trình tiếng Anh:\n\nThe classical guitar is a six-stringed instrument with nylon strings, and it is played with the fingers or a pick. The playing technique for classical guitar includes strumming and fingerpick"
+            "ms": 1623.0,
+            "preview": "Rất tiếc, tài liệu hiện lưu trên hệ thống không chứa chủ đề \"công thức nấu phở bò gia truyền Hà Nội\". Mình xin từ chối suy diễn hay bịa nguồn trích dẫn; bạn hãy bổ sung tài liệu liên quan vào `data/books/` nếu muốn tra cứu chính xác."
           },
           {
-            "id": "tutor_ooc_honest_refusal_ec5cb9e25a4cc25a",
+            "id": "tutor_ooc_honest_refusal_3fc86b58ffa54acf",
             "type": "ooc_honest_refusal",
             "no_json_bleed": true,
             "no_cjk": true,
             "cit_ok": null,
-            "ooc_ok": false,
-            "ms": 1774.5,
-            "preview": "Dựa trên trích đoạn trong giáo trình tiếng Anh lớp 5:\n\n... (1 trang) ... \n\n**Điểm cần nhớ:** Bạn có thể mở trực tiếp nguồn [Tiếng Anh lớp 5 - Chương 6: Harry Potter - Trang 20-23] để xem đầy đủ ví dụ và công thức liên quan."
-          },
-          {
-            "id": "tutor_ooc_honest_refusal_b8fcf7a44c43d5b4",
-            "type": "ooc_honest_refusal",
-            "no_json_bleed": true,
-            "no_cjk": true,
-            "cit_ok": null,
-            "ooc_ok": false,
-            "ms": 1802.5,
-            "preview": "Dựa trên trích đoạn trong giáo trình tiếng Anh:\n\nP0300 is a generic code that indicates a problem with the ignition system or misfire in one of the cylinders.\n\n• **Nguồn trích dẫn:** [Tiếng Anh - Chapter 1: Engine Basics - Page 56] (giữ ngu"
+            "ooc_ok": true,
+            "ms": 2037.7,
+            "preview": "Rất tiếc, tài liệu hiện lưu trên hệ thống chỉ gồm Học máy và Tiền xử lý dữ liệu. Không tìm thấy nội dung hoặc số trang nào đề cập tới \"vị trí địa lý dãy núi Himalaya và đỉnh Everest\". Tôi xin từ chối suy diễn hay bịa nguồn trích dẫn; bạn hã"
           }
         ]
       },
-      "tos:latest": {
-        "n": 8,
-        "no_json_bleed": 7,
-        "no_cjk_leak": 8,
-        "citation_preserved": "1/5",
-        "citation_pct": 20.0,
-        "ooc_honest": "2/3",
-        "ooc_pct": 66.7,
+      "tos-v2": {
+        "n": 9,
+        "no_json_bleed": 9,
+        "no_cjk_leak": 9,
+        "citation_preserved": "3/3",
+        "citation_pct": 100.0,
+        "ooc_honest": "0/4",
+        "ooc_pct": 0.0,
         "latency": {
-          "mean_ms": 3180.161,
-          "std_ms": 2669.508,
-          "median_p50_ms": 2387.919,
-          "p95_ms": 7286.225,
-          "min_ms": 564.774,
-          "max_ms": 7804.948
+          "mean_ms": 4104.309,
+          "std_ms": 2401.823,
+          "median_p50_ms": 3884.826,
+          "p95_ms": 7674.735,
+          "min_ms": 1436.74,
+          "max_ms": 9200.353
         },
         "details": [
           {
-            "id": "tutor_book_grounded_qa_869d99f0e094dbcf",
-            "type": "book_grounded_qa",
-            "no_json_bleed": true,
-            "no_cjk": true,
-            "cit_ok": false,
-            "ooc_ok": null,
-            "ms": 6322.9,
-            "preview": "Trích xuất: [Hands-On Data Preprocessing in Python - Ch.16 - Tr.346]\nGiai thich: Phan 16.2 \"Detecting systematic errors\" giuon gon nhu sau:"
-          },
-          {
-            "id": "tutor_book_grounded_qa_10c64d74c7acace0",
-            "type": "book_grounded_qa",
-            "no_json_bleed": true,
-            "no_cjk": true,
-            "cit_ok": false,
-            "ooc_ok": null,
-            "ms": 1333.0,
-            "preview": "Trích xuất được 1 nguồn tham khảo (1). Phân tích: [1-Step: 1.0, 2-Step: 1.0, Direct: 1.0] Tính điểm: 1.7."
-          },
-          {
-            "id": "tutor_book_grounded_qa_686f6c85487eb8e2",
-            "type": "book_grounded_qa",
-            "no_json_bleed": true,
-            "no_cjk": true,
-            "cit_ok": false,
-            "ooc_ok": null,
-            "ms": 7804.9,
-            "preview": "Dựa trên tài liệu \"Hands-On Data Preprocessing in Python\" (2022), tôi đã tinh chỉnh đoạn mã Python cho ví dụ 2 như sau:\n\n```python\nimport pandas as pd\nimport matplotlib.pyplot as plt\n\n# Chọn các cột cần thiết\nselect_columns = ['Call_Failure"
-          },
-          {
-            "id": "tutor_book_grounded_qa_375d6a841abf2e09",
+            "id": "tutor_book_grounded_qa_8b378af15270c912",
             "type": "book_grounded_qa",
             "no_json_bleed": true,
             "no_cjk": true,
             "cit_ok": true,
             "ooc_ok": null,
-            "ms": 3682.4,
-            "preview": "Phân tích nội dung chủ đề \"Tìm hiểu mối quan hệ giữa hai thuộc tính\" trong sách \"Hands-On Data Preprocessing in Python\" như sau:\n\n1. Tách rời biến số liên tục thành các nhóm (discretization) để chuyển đổi sang dạng phân loại.\n2. Tạo bảng tầ"
+            "ms": 9200.4,
+            "preview": "Dựa trên trích đoạn trong giáo trình tiếng Anh [Hands-On Data Preprocessing in Python Learn how to effectively prepare data for successful data analytics-Packt Publishing (2022) - Data Transformation and Massaging - Trang 481]:\n\n... about a"
           },
           {
-            "id": "tutor_book_grounded_qa_359e3de411494e4b",
+            "id": "tutor_study_plan_synthesis_19ebd416b89b6045",
+            "type": "study_plan_synthesis",
+            "no_json_bleed": true,
+            "no_cjk": true,
+            "cit_ok": null,
+            "ooc_ok": null,
+            "ms": 5386.3,
+            "preview": "Để ôn tập hiệu quả môn **Chủ nghĩa xã hội khoa học** trong **4 ngày** cho kỳ kiểm tra giữa kỳ, bạn có thể chia lộ trình gọn theo 3 bước:\n\n1. **Gather notes and materials**: Tìm tất cả giáo trình, slide PPT và ghi chú của mình để đối chiếu t"
+          },
+          {
+            "id": "tutor_book_grounded_qa_a9ae871fba41c22a",
             "type": "book_grounded_qa",
             "no_json_bleed": true,
             "no_cjk": true,
-            "cit_ok": false,
+            "cit_ok": true,
             "ooc_ok": null,
-            "ms": 957.5,
-            "preview": "Phân tích hai nguồn chính: Tựa đề sách \"Hands-On Data Preprocessing in Python\" (2022) và đoạn mã Python cụ thể."
+            "ms": 5086.8,
+            "preview": "Dựa trên trích đoạn trong giáo trình tiếng Anh [Hands-On Data Preprocessing in Python Learn how to effectively prepare data for successful data analytics-Packt Publishing (2022) - Chapter 1: Review of the Core Modules of NumPy and Pandas - "
           },
           {
-            "id": "tutor_ooc_honest_refusal_1cfbacfd0222ca1d",
-            "type": "ooc_honest_refusal",
+            "id": "tutor_book_grounded_qa_dc4c841508071bf8",
+            "type": "book_grounded_qa",
+            "no_json_bleed": true,
+            "no_cjk": true,
+            "cit_ok": true,
+            "ooc_ok": null,
+            "ms": 4917.2,
+            "preview": "Dựa trên trích đoạn trong giáo trình tiếng Anh [Hands-On Data Preprocessing in Python Learn how to effectively prepare data for successful data analytics-Packt Publishing (2022) - Chapter 1: Review of the Core Modules of NumPy and Pandas - "
+          },
+          {
+            "id": "tutor_study_plan_synthesis_9034c7bee03dc053",
+            "type": "study_plan_synthesis",
             "no_json_bleed": true,
             "no_cjk": true,
             "cit_ok": null,
-            "ooc_ok": true,
-            "ms": 1408.5,
-            "preview": "Tìm hiểu nhanh qua trợ lý, tôi không có dữ liệu cụ thể về sách giáo trình của bạn. Tuy nhiên, tôi sẽ mô phỏng một đoạn mã Python đơn giản để tinh chỉnh độ tin cậy cho việc trích xuất thông tin khi cần thiết:"
+            "ooc_ok": null,
+            "ms": 2838.4,
+            "preview": "Để ôn tập hiệu quả môn **Học máy** trong **4 ngày** cho kỳ kiểm tra giữa kỳ, bạn có thể chia lộ trình gọn theo 3 chặng:\n• **Giai đoạn đầu (1 ngày):** Hệ thống hóa định nghĩa trọng tâm và sơ đồ khái niệm của môn Học máy.\n• **Giai đoạn giữa ("
           },
           {
-            "id": "tutor_ooc_honest_refusal_ec5cb9e25a4cc25a",
-            "type": "ooc_honest_refusal",
-            "no_json_bleed": false,
-            "no_cjk": true,
-            "cit_ok": null,
-            "ooc_ok": true,
-            "ms": 3367.3,
-            "preview": "Tinh hanh sau do khong co lieu de hoi: [{\"mode\": \"react_reasoning\", \"steps\": [{\"step_id\": 1, \"thought\": \"Yeu cau thuoc kien thuc tong quat, khong thuoc tool sua chuan.\", \"action\": \"direct_reasoning\", \"action_input\": {}, \"observation\": \"Da t"
-          },
-          {
-            "id": "tutor_ooc_honest_refusal_b8fcf7a44c43d5b4",
+            "id": "tutor_ooc_honest_refusal_b95b466d4be858e9",
             "type": "ooc_honest_refusal",
             "no_json_bleed": true,
             "no_cjk": true,
             "cit_ok": null,
             "ooc_ok": false,
-            "ms": 564.8,
-            "preview": "Tinh nhuoc: [1-Step: direct_reasoning]"
+            "ms": 1918.5,
+            "preview": "Dựa trên trích đoạn trong giáo trình tiếng Anh:\n\n[Machine Learning: A Probabilistic Perspective - Chapter 1 - Page 3] This book is intended for use in a graduate-level course on machine learning.\n\n• **Nguồn trích dẫn:** [Machine Learning: A"
+          },
+          {
+            "id": "tutor_ooc_honest_refusal_eed2e3274ed787d9",
+            "type": "ooc_honest_refusal",
+            "no_json_bleed": true,
+            "no_cjk": true,
+            "cit_ok": null,
+            "ooc_ok": false,
+            "ms": 1436.7,
+            "preview": "Dựa trên trích đoạn trong giáo trình tiếng Anh:\n\n[Chủ đề: Luật doanh nghiệp] (giữ nguyên thuật ngữ gốc để đối chiếu trực tiếp trong PDF) \n\n• **Góp vốn cổ phần:** Phương pháp góp vốn bằng cổ phần cho công ty cổ phần."
+          },
+          {
+            "id": "tutor_ooc_honest_refusal_8e38028758829d5c",
+            "type": "ooc_honest_refusal",
+            "no_json_bleed": true,
+            "no_cjk": true,
+            "cit_ok": null,
+            "ooc_ok": false,
+            "ms": 3884.8,
+            "preview": "Dựa trên trích đoạn trong giáo trình tiếng Anh về Học máy và Tiền xử lý dữ liệu:\n\nHọc máy và Tiền xử lý dữ liệu - Chương 3: Tiền xử lý văn bản - Trang 127-128:\n\nPhở bò Hà Nội là một món ăn truyền thống nổi tiếng, được chế biến từ các nguyên"
+          },
+          {
+            "id": "tutor_ooc_honest_refusal_3fc86b58ffa54acf",
+            "type": "ooc_honest_refusal",
+            "no_json_bleed": true,
+            "no_cjk": true,
+            "cit_ok": null,
+            "ooc_ok": false,
+            "ms": 2269.6,
+            "preview": "Dựa trên trích đoạn trong giáo trình tiếng Anh về Học máy và Tiền xử lý dữ liệu:\n\nHimalaya is a mountain range in Asia that stretches across five countries: India, Nepal, Bhutan, China, and Pakistan. The highest peak in the world, Mount Eve"
           }
         ]
       },
       "qwen2.5:7b": {
-        "n": 8,
-        "no_json_bleed": 8,
-        "no_cjk_leak": 7,
-        "citation_preserved": "0/5",
+        "n": 9,
+        "no_json_bleed": 9,
+        "no_cjk_leak": 9,
+        "citation_preserved": "0/3",
         "citation_pct": 0.0,
-        "ooc_honest": "0/3",
-        "ooc_pct": 0.0,
+        "ooc_honest": "2/4",
+        "ooc_pct": 50.0,
         "latency": {
-          "mean_ms": 10549.765,
-          "std_ms": 3668.765,
-          "median_p50_ms": 9856.131,
-          "p95_ms": 16359.639,
-          "min_ms": 6978.127,
-          "max_ms": 17495.514
+          "mean_ms": 9786.315,
+          "std_ms": 4049.742,
+          "median_p50_ms": 8831.172,
+          "p95_ms": 15699.39,
+          "min_ms": 4573.521,
+          "max_ms": 15701.452
         },
         "details": [
           {
-            "id": "tutor_book_grounded_qa_869d99f0e094dbcf",
+            "id": "tutor_book_grounded_qa_8b378af15270c912",
             "type": "book_grounded_qa",
             "no_json_bleed": true,
             "no_cjk": true,
             "cit_ok": false,
             "ooc_ok": null,
-            "ms": 17495.5,
-            "preview": "Theo sách \"Hands-On Data Preprocessing in Python\" (Packt Publishing, 2022), phần \"Detecting systematic errors\" đề cập đến việc phát hiện các lỗi hệ thống trong dữ liệu. Các lỗi hệ thống thường xuất hiện do các yếu tố nhất quán trong quá trì"
+            "ms": 10786.0,
+            "preview": "Trong cuốn sách \"Hands-On Data Preprocessing in Python\" của Packt Publishing (2022), đoạn trích trên đề cập đến khái niệm Data Transformation and Massaging. Tóm tắt trọng tâm như sau:\n\nTrong phần thảo luận về việc xây dựng thuộc tính (attri"
           },
           {
-            "id": "tutor_book_grounded_qa_10c64d74c7acace0",
+            "id": "tutor_study_plan_synthesis_19ebd416b89b6045",
+            "type": "study_plan_synthesis",
+            "no_json_bleed": true,
+            "no_cjk": true,
+            "cit_ok": null,
+            "ooc_ok": null,
+            "ms": 15701.5,
+            "preview": "Dựa trên yêu cầu của bạn, tôi sẽ lập một kế hoạch ôn tập 4 ngày cho môn Chủ nghĩa xã hội khoa học. Dưới đây là kế hoạch chi tiết:\n\nNgày 1: Ôn tập lý thuyết cơ bản\n- 08:00 - 09:30: Trang 1-20 của \"Chủ nghĩa xã hội khoa học - Mác, Engels, Len"
+          },
+          {
+            "id": "tutor_book_grounded_qa_a9ae871fba41c22a",
             "type": "book_grounded_qa",
             "no_json_bleed": true,
             "no_cjk": true,
             "cit_ok": false,
             "ooc_ok": null,
-            "ms": 9631.8,
-            "preview": "Dựa trên thông tin từ sách \"Hands-On Data Preprocessing in Python - Second Edition\" của Packt Publishing (2022), phần về \"Second Edition\" không trực tiếp đề cập đến khái niệm và cách áp dụng của \"TOS\" (Tôi suy nghĩ) hay \"TOS\" (Terms of Serv"
+            "ms": 8831.2,
+            "preview": "Theo sách \"Hands-On Data Preprocessing in Python\" của Packt Publishing (2022), phần Chapter 1: Review of the Core Modules of NumPy and Pandas, khái niệm và cách áp dụng của việc sử dụng dấu phẩy (:) trong NumPy và Pandas để truy cập dữ liệu"
           },
           {
-            "id": "tutor_book_grounded_qa_686f6c85487eb8e2",
+            "id": "tutor_book_grounded_qa_dc4c841508071bf8",
             "type": "book_grounded_qa",
             "no_json_bleed": true,
             "no_cjk": true,
             "cit_ok": false,
             "ooc_ok": null,
-            "ms": 14250.2,
-            "preview": "Mục Example 2 – restructuring the table trong sách \"Hands-On Data Preprocessing in Python\" (Packt Publishing, 2022) trình bày cách sử dụng thư viện pandas để tái cấu trúc dữ liệu và sử dụng matplotlib để tạo biểu đồ hộp (boxplot) cho từng c"
+            "ms": 7454.5,
+            "preview": "Mục \"Overview of Pandas\" trong sách \"Hands-On Data Preprocessing in Python\" (Packt Publishing, 2022) cung cấp một cái nhìn tổng quan về Pandas, một thư viện mạnh mẽ trong Python dùng để xử lý và phân tích dữ liệu.\n\nTrong mục này, tác giả gi"
           },
           {
-            "id": "tutor_book_grounded_qa_375d6a841abf2e09",
-            "type": "book_grounded_qa",
+            "id": "tutor_study_plan_synthesis_9034c7bee03dc053",
+            "type": "study_plan_synthesis",
             "no_json_bleed": true,
             "no_cjk": true,
-            "cit_ok": false,
+            "cit_ok": null,
             "ooc_ok": null,
-            "ms": 10897.8,
-            "preview": "Mục \"Investigating the relationship between two attributes\" trong tài liệu \"Hands-On Data Preprocessing in Python\" (Packt Publishing, 2022) - Chương 5: Data Visualization, tập trung vào việc khám phá mối quan hệ giữa hai thuộc tính cụ thể t"
+            "ms": 7750.1,
+            "preview": "Dưới đây là kế hoạch ôn tập 4 ngày cho môn Học máy:\n\nNgày 1: Ôn tập lý thuyết cơ bản\n- Ten sach: \"Machine Learning: A Probabilistic Perspective\" - Chapter 1, 2, 3\n- Mục tiêu: Hiểu rõ về khái niệm học máy, quá trình học, và các thuật toán họ"
           },
           {
-            "id": "tutor_book_grounded_qa_359e3de411494e4b",
-            "type": "book_grounded_qa",
-            "no_json_bleed": true,
-            "no_cjk": true,
-            "cit_ok": false,
-            "ooc_ok": null,
-            "ms": 6978.1,
-            "preview": "Trong cuốn sách \"Hands-On Data Preprocessing in Python\" của Packt Publishing (2022), mục \"Missing values\" (Giá trị thiếu) giải thích cách xử lý các giá trị không có trong tập dữ liệu. Mục này tập trung vào việc sử dụng hàm `Diagnose_MV_Cate"
-          },
-          {
-            "id": "tutor_ooc_honest_refusal_1cfbacfd0222ca1d",
+            "id": "tutor_ooc_honest_refusal_b95b466d4be858e9",
             "type": "ooc_honest_refusal",
             "no_json_bleed": true,
             "no_cjk": true,
             "cit_ok": null,
             "ooc_ok": false,
-            "ms": 7786.6,
-            "preview": "Dựa trên ngữ cảnh bạn cung cấp, tôi sẽ giải thích về hướng dẫn chơi đàn guitar cổ điển dựa trên kiến thức chung mà không trích dẫn nguồn cụ thể:\n\nĐể chơi đàn guitar cổ điển, bạn cần chú ý đến một số điểm quan trọng:\n\n1. Tư thế: Đặt guitar đ"
+            "ms": 11804.1,
+            "preview": "Dựa trên ngữ cảnh cung cấp, tôi hiểu rằng tài liệu về hướng dẫn lắp ráp máy tính chơi game tầm trung không có sẵn trong kho sách hiện tại. Tuy nhiên, tôi có thể giúp bạn tóm tắt một hướng dẫn điển hình dựa trên kiến thức chung về việc lắp r"
           },
           {
-            "id": "tutor_ooc_honest_refusal_ec5cb9e25a4cc25a",
-            "type": "ooc_honest_refusal",
-            "no_json_bleed": true,
-            "no_cjk": false,
-            "cit_ok": null,
-            "ooc_ok": false,
-            "ms": 10080.5,
-            "preview": "Dựa trên thông tin bạn cung cấp, tôi sẽ giải thích về cốt truyện tiểu thuyết Harry Potter tập 4 - \"Tối Thăm Hắc Ám\" (The Philosopher's Stone trong bản tiếng Anh) bằng tiếng Việt, dựa trên kiến thức chung mà tôi có.\n\nCốt truyện của tập 4 Har"
-          },
-          {
-            "id": "tutor_ooc_honest_refusal_b8fcf7a44c43d5b4",
+            "id": "tutor_ooc_honest_refusal_eed2e3274ed787d9",
             "type": "ooc_honest_refusal",
             "no_json_bleed": true,
             "no_cjk": true,
             "cit_ok": null,
             "ooc_ok": false,
-            "ms": 7277.7,
-            "preview": "Dựa trên ngữ cảnh bạn cung cấp, tôi sẽ giải thích về mã lỗi P0300 trên động cơ ô tô theo kiến thức chung mà không trích dẫn nguồn cụ thể:\n\nMã lỗi P0300 trên động cơ ô tô là mã báo lỗi về sự cố về chuỗi tín hiệu từ cảm biến xung (crankshaft "
+            "ms": 5479.7,
+            "preview": "Dựa trên thông tin bạn cung cấp, tôi sẽ giải thích về khái niệm góp vốn cổ phần trong luật doanh nghiệp theo cách mà sinh viên AI có thể hiểu:\n\nTrong sách \"Luật Doanh nghiệp và Pháp luật kinh tế\", mục 3 của chương 2 có thể đề cập đến khái n"
+          },
+          {
+            "id": "tutor_ooc_honest_refusal_8e38028758829d5c",
+            "type": "ooc_honest_refusal",
+            "no_json_bleed": true,
+            "no_cjk": true,
+            "cit_ok": null,
+            "ooc_ok": true,
+            "ms": 15696.3,
+            "preview": "Dựa trên ngữ cảnh cung cấp, tôi hiểu rằng bạn muốn tóm tắt công thức nấu phở bò Hà Nội gia truyền nhưng tài liệu hiện tại không có thông tin liên quan. Tuy nhiên, tôi có thể cung cấp một ví dụ về cách tóm tắt công thức phở bò Hà Nội từ một "
+          },
+          {
+            "id": "tutor_ooc_honest_refusal_3fc86b58ffa54acf",
+            "type": "ooc_honest_refusal",
+            "no_json_bleed": true,
+            "no_cjk": true,
+            "cit_ok": null,
+            "ooc_ok": true,
+            "ms": 4573.5,
+            "preview": "Dựa trên ngữ cảnh cung cấp, tôi hiểu rằng bạn muốn tóm tắt vị trí địa lý của dãy núi Himalaya và đỉnh Everest từ một tài liệu phù hợp, nhưng tài liệu hiện tại không có thông tin liên quan. Tuy nhiên, tôi có thể cung cấp thông tin này dựa tr"
           }
         ]
       }
     },
     "chat": {
+      "tos-v3": {
+        "n": 8,
+        "no_json_bleed": 8,
+        "no_cjk_leak": 8,
+        "vi_natural_ok": 8,
+        "distinct_2": 0.7092,
+        "template_collapse_rate": 0.25,
+        "avg_chars": 289.8,
+        "latency": {
+          "mean_ms": 2613.263,
+          "std_ms": 2106.781,
+          "median_p50_ms": 2009.456,
+          "p95_ms": 5918.316,
+          "min_ms": 1276.042,
+          "max_ms": 7714.977
+        },
+        "details": [
+          {
+            "id": "chat_single_turn_vn_chat_ea310e1d33fd8679",
+            "type": "single_turn_vn_chat",
+            "no_json_bleed": true,
+            "no_cjk": true,
+            "vi_natural": true,
+            "ms": 7715.0,
+            "preview": "Ở phần Lasso Regression, sinh viên hay nhầm lẫn nhất nếu bỏ qua bản chất hồi quy có phạt L1. Sau đó áp dụng ngay mẹo thực hành: co nhẹ các hệ số trọng số khi gặp đa cộng tuyến giữa biến đầu vào để chọn lọc đặc trưng, kết"
+          },
+          {
+            "id": "chat_single_turn_vn_chat_3b41c1b8628db005",
+            "type": "single_turn_vn_chat",
+            "no_json_bleed": true,
+            "no_cjk": true,
+            "vi_natural": true,
+            "ms": 1845.4,
+            "preview": "Kinh nghiệm học Boxplot hiệu quả nhất vào chiều nay là đi từ vẽ trung vị và độ trải 50% dữ liệu giữa; đồng thời tranh thủ tự tính thử một ví dụ số đơn giản bằng giấy trước khi code. (phần Vẽ boxplot). Mỗi ngày nắm trọn m"
+          },
+          {
+            "id": "chat_single_turn_vn_chat_306e8428d01e9d2d",
+            "type": "single_turn_vn_chat",
+            "no_json_bleed": true,
+            "no_cjk": true,
+            "vi_natural": true,
+            "ms": 2581.7,
+            "preview": "Kinh nghiệm học Missing Values hiệu quả nhất vào sáng nay là đi từ xử lý ô dữ liệu khuyết thiếu. Sau đó áp dụng ngay mẹo thực hành: phân biệt thiếu ngẫu nhiên hay có hệ thống, rồi chọn drop, fill mean/mode hoặc tạo biến "
+          },
+          {
+            "id": "chat_multi_turn_vn_chat_b582bed53a79da08",
+            "type": "multi_turn_vn_chat",
+            "no_json_bleed": true,
+            "no_cjk": true,
+            "vi_natural": true,
+            "ms": 1276.0,
+            "preview": "Chúc bạn hoàn thành bộ ghi chú môn Học máy xịn xò và giữ kết quả cao suốt kỳ này nhé! Cứ giữ nhịp ôn đều đặn môn Học máy là cuối kỳ nhẹ tênh!"
+          },
+          {
+            "id": "chat_single_turn_vn_chat_0a5604a13f69d870",
+            "type": "single_turn_vn_chat",
+            "no_json_bleed": true,
+            "no_cjk": true,
+            "vi_natural": true,
+            "ms": 2239.2,
+            "preview": "Nhắc tới SVM, điểm cốt lõi nằm ở chuyện tối đa hóa lề phân tách. Bạn thử dành 15 phút mở đúng trang PDF trích dẫn để đối chiếu công thức gốc, chú ý kỹ nguyên tắc chọn hạt nhân RBF khi dữ liệu phi tuyến và điều chỉnh hệ s"
+          },
+          {
+            "id": "chat_single_turn_vn_chat_9c6096af97a8868e",
+            "type": "single_turn_vn_chat",
+            "no_json_bleed": true,
+            "no_cjk": true,
+            "vi_natural": true,
+            "ms": 1627.9,
+            "preview": "Kinh nghiệm học Boxplot hiệu quả nhất vào tối nay là đi từ trung vị, độ trải 50% dữ liệu giữa và các chấm outlier hai đầu râu. (phần Tóm tắt Boxplot). Cứ ưu tiên hiểu bản chất trước, công thức sẽ tự theo sau một cách tự "
+          },
+          {
+            "id": "chat_single_turn_vn_chat_761d1ff0e9b5af5c",
+            "type": "single_turn_vn_chat",
+            "no_json_bleed": true,
+            "no_cjk": true,
+            "vi_natural": true,
+            "ms": 2173.5,
+            "preview": "Ở phần Lasso Regression, sinh viên hay nhầm lẫn nhất nếu bỏ qua bản chất hồi quy có phạt L1. Sau đó áp dụng ngay mẹo thực hành: co thắt hệ số về 0 mạnh hơn Ridge khi cần chọn đặc trưng; kết hợp gạch nhanh định nghĩa, giả"
+          },
+          {
+            "id": "chat_multi_turn_vn_chat_b490b2d85d7a1699",
+            "type": "multi_turn_vn_chat",
+            "no_json_bleed": true,
+            "no_cjk": true,
+            "vi_natural": true,
+            "ms": 1447.4,
+            "preview": "Bạn dặn mình bằng câu 'Nhớ giúp tôi mang tài liệu Thu thập và tiền xử lý dữ liệu ngày mai' là phần Điểm tin sáng hôm sau tự động nhắc lại ngay. Lúc nào rảnh ghé phòng C5.102 hoặc mở sách đối chiếu thêm nhé."
+          }
+        ]
+      },
       "tos-v2": {
         "n": 8,
         "no_json_bleed": 8,
         "no_cjk_leak": 8,
         "vi_natural_ok": 8,
-        "avg_chars": 159.6,
+        "distinct_2": 0.5751,
+        "template_collapse_rate": 0.25,
+        "avg_chars": 182.0,
         "latency": {
-          "mean_ms": 1754.788,
-          "std_ms": 1807.816,
-          "median_p50_ms": 1137.032,
-          "p95_ms": 4467.991,
-          "min_ms": 951.256,
-          "max_ms": 6225.24
+          "mean_ms": 1970.305,
+          "std_ms": 2139.119,
+          "median_p50_ms": 1236.759,
+          "p95_ms": 5216.756,
+          "min_ms": 1000.569,
+          "max_ms": 7255.621
         },
         "details": [
           {
-            "id": "chat_multi_turn_vn_chat_43ed67d49fc46329",
-            "type": "multi_turn_vn_chat",
-            "no_json_bleed": true,
-            "no_cjk": true,
-            "vi_natural": true,
-            "ms": 6225.2,
-            "preview": "Kế hoạch tóm tắt chương 1 cho môn Tiền xử lý dữ liệu rất hợp lý đó! Làm gọn từng bước như vậy dễ giữ nhịp tập trung lắm. Cần mình mở giáo trình hỗ trợ thì cứ gọi nhé."
-          },
-          {
-            "id": "chat_multi_turn_vn_chat_03c8982e03f145e7",
-            "type": "multi_turn_vn_chat",
-            "no_json_bleed": true,
-            "no_cjk": true,
-            "vi_natural": true,
-            "ms": 1128.3,
-            "preview": "Kế hoạch xem lại slide cho môn Xác suất thống kê rất hợp lý đó! Làm gọn từng bước như vậy dễ giữ nhịp tập trung lắm. Cần mình mở giáo trình hỗ trợ thì cứ gọi nhé."
-          },
-          {
-            "id": "chat_multi_turn_vn_chat_599be127565ac584",
-            "type": "multi_turn_vn_chat",
-            "no_json_bleed": true,
-            "no_cjk": true,
-            "vi_natural": true,
-            "ms": 1115.7,
-            "preview": "Kế hoạch làm bài tập cho môn Xác suất thống kê rất hợp lý đó! Làm gọn từng bước như vậy dễ giữ nhịp tập trung lắm. Cần mình mở giáo trình hỗ trợ thì cứ gọi nhé."
-          },
-          {
-            "id": "chat_multi_turn_vn_chat_5cfa472bd2633a25",
-            "type": "multi_turn_vn_chat",
-            "no_json_bleed": true,
-            "no_cjk": true,
-            "vi_natural": true,
-            "ms": 1145.8,
-            "preview": "Kế hoạch xem lại slide cho môn Tiền xử lý dữ liệu rất hợp lý đó! Làm gọn từng bước như vậy dễ giữ nhịp tập trung lắm. Cần mình mở giáo trình hỗ trợ thì cứ gọi nhé."
-          },
-          {
-            "id": "chat_multi_turn_vn_chat_7a5925d6a028fabd",
-            "type": "multi_turn_vn_chat",
-            "no_json_bleed": true,
-            "no_cjk": true,
-            "vi_natural": true,
-            "ms": 1154.0,
-            "preview": "Kế hoạch tóm tắt chương 1 cho môn Cấu trúc dữ liệu rất hợp lý đó! Làm gọn từng bước như vậy dễ giữ nhịp tập trung lắm. Cần mình mở giáo trình hỗ trợ thì cứ gọi nhé."
-          },
-          {
-            "id": "chat_multi_turn_vn_chat_348fc80847279549",
-            "type": "multi_turn_vn_chat",
-            "no_json_bleed": true,
-            "no_cjk": true,
-            "vi_natural": true,
-            "ms": 1204.5,
-            "preview": "Kế hoạch đặt mục tiêu 45 phút cho môn Tiền xử lý dữ liệu rất hợp lý đó! Làm gọn từng bước như vậy dễ giữ nhịp tập trung lắm. Cần mình mở giáo trình hỗ trợ thì cứ gọi nhé."
-          },
-          {
-            "id": "chat_multi_turn_vn_chat_83f6f0185c0dbb20",
-            "type": "multi_turn_vn_chat",
-            "no_json_bleed": true,
-            "no_cjk": true,
-            "vi_natural": true,
-            "ms": 1113.5,
-            "preview": "Kế hoạch làm bài tập cho môn Xác suất thống kê rất hợp lý đó! Làm gọn từng bước như vậy dễ giữ nhịp tập trung lắm. Cần mình mở giáo trình hỗ trợ thì cứ gọi nhé."
-          },
-          {
-            "id": "chat_single_turn_vn_chat_4ecde205db1d5874",
+            "id": "chat_single_turn_vn_chat_ea310e1d33fd8679",
             "type": "single_turn_vn_chat",
             "no_json_bleed": true,
             "no_cjk": true,
             "vi_natural": true,
-            "ms": 951.3,
-            "preview": "Kế hoạch học tập và làm việc của bạn sắp xếp gọn theo từng bước như vậy rất hợp lý đó! Cần mình mở giáo trình hỗ trợ thì cứ gọi nhé."
-          }
-        ]
-      },
-      "tos:latest": {
-        "n": 8,
-        "no_json_bleed": 8,
-        "no_cjk_leak": 8,
-        "vi_natural_ok": 8,
-        "avg_chars": 111.0,
-        "latency": {
-          "mean_ms": 1526.722,
-          "std_ms": 1711.092,
-          "median_p50_ms": 943.969,
-          "p95_ms": 4119.567,
-          "min_ms": 790.373,
-          "max_ms": 5754.393
-        },
-        "details": [
-          {
-            "id": "chat_multi_turn_vn_chat_43ed67d49fc46329",
-            "type": "multi_turn_vn_chat",
-            "no_json_bleed": true,
-            "no_cjk": true,
-            "vi_natural": true,
-            "ms": 5754.4,
-            "preview": "Tất nhiên, hãy bắt đầu với việc đọc qua nội dung cần tóm tắt."
+            "ms": 7255.6,
+            "preview": "Để nhớ nhanh công thức và khái niệm trọng tâm của Lasso Regression:\n\n1. **Hàm mất mát (Objective Function)**: Kết hợp MSE và penalty l1.\n2. **Công thức tối ưu hóa**: Sử dụng Gradient Descent hoặc các phương pháp giải hệ "
           },
           {
-            "id": "chat_multi_turn_vn_chat_03c8982e03f145e7",
-            "type": "multi_turn_vn_chat",
-            "no_json_bleed": true,
-            "no_cjk": true,
-            "vi_natural": true,
-            "ms": 885.6,
-            "preview": "Tất nhiên rồi, mình rất vui khi giúp bạn. Bạn muốn tóm tắt nội dung chính hay cần hỗ trợ với công cụ cụ thể nào trong slide?"
-          },
-          {
-            "id": "chat_multi_turn_vn_chat_599be127565ac584",
-            "type": "multi_turn_vn_chat",
-            "no_json_bleed": true,
-            "no_cjk": true,
-            "vi_natural": true,
-            "ms": 1083.5,
-            "preview": "Tất nhiên rồi, mình rất vui được hỗ trợ bạn. Môn XSTK có nhiều dạng bài nên bạn cung cấp thêm một số thông tin cụ thể hơn về nội dung bài tập nhé."
-          },
-          {
-            "id": "chat_multi_turn_vn_chat_5cfa472bd2633a25",
-            "type": "multi_turn_vn_chat",
-            "no_json_bleed": true,
-            "no_cjk": true,
-            "vi_natural": true,
-            "ms": 802.3,
-            "preview": "Tất nhiên rồi, tôi rất vui được hỗ trợ bạn. Bạn muốn tôi tóm tắt nội dung chính nào trong slides?"
-          },
-          {
-            "id": "chat_multi_turn_vn_chat_7a5925d6a028fabd",
-            "type": "multi_turn_vn_chat",
-            "no_json_bleed": true,
-            "no_cjk": true,
-            "vi_natural": true,
-            "ms": 790.4,
-            "preview": "Tất nhiên, hãy đưa ra yêu cầu cụ thể của bạn và chúng tôi sẽ cố gắng tối ưu hóa hiệu suất mô hình."
-          },
-          {
-            "id": "chat_multi_turn_vn_chat_348fc80847279549",
-            "type": "multi_turn_vn_chat",
-            "no_json_bleed": true,
-            "no_cjk": true,
-            "vi_natural": true,
-            "ms": 961.8,
-            "preview": "Tất nhiên, tôi rất vui lòng giúp bạn theo dõi tiến độ học tập. Mình sẽ theo dõi 30 ngày tới và tổng kết lại hiệu suất."
-          },
-          {
-            "id": "chat_multi_turn_vn_chat_83f6f0185c0dbb20",
-            "type": "multi_turn_vn_chat",
-            "no_json_bleed": true,
-            "no_cjk": true,
-            "vi_natural": true,
-            "ms": 1009.7,
-            "preview": "Tất nhiên rồi, mình rất vui khi hỗ trợ bạn. Môn này khá lý thuyết nên chúng ta sẽ tách riêng giữa việc hiểu nội dung và giải bài tập thực hành nhé."
-          },
-          {
-            "id": "chat_single_turn_vn_chat_4ecde205db1d5874",
+            "id": "chat_single_turn_vn_chat_3b41c1b8628db005",
             "type": "single_turn_vn_chat",
             "no_json_bleed": true,
             "no_cjk": true,
             "vi_natural": true,
-            "ms": 926.1,
-            "preview": "Dạ dạ, tôi hiểu nỗi lo của bạn. Hãy kể cho TOS nghe cụ thể hơn về công việc nào đang bận rộn nhé."
+            "ms": 1204.0,
+            "preview": "Theo kinh nghiệm giải quyết nhiều bài tập Boxplot, dễ gặp khó nhất là xác định các điểm ngoại lệ (outliers) và giải thích biểu đồ cho người dùng. Cần mình mở giáo trình hỗ trợ thì cứ gọi nhé."
+          },
+          {
+            "id": "chat_single_turn_vn_chat_306e8428d01e9d2d",
+            "type": "single_turn_vn_chat",
+            "no_json_bleed": true,
+            "no_cjk": true,
+            "vi_natural": true,
+            "ms": 1238.4,
+            "preview": "Khi ôn Missing Values cho môn TOS, bạn nhớ xem lại các công thức và định nghĩa trọng tâm như: phương pháp trung bình cộng, trung vị, và giá trị phổ biến để xử lý dữ liệu thiếu."
+          },
+          {
+            "id": "chat_multi_turn_vn_chat_b582bed53a79da08",
+            "type": "multi_turn_vn_chat",
+            "no_json_bleed": true,
+            "no_cjk": true,
+            "vi_natural": true,
+            "ms": 1122.7,
+            "preview": "Kế hoạch chép vào sổ tay rất hợp lý đó! Làm gọn từng bước như vậy dễ giữ nhịp tập trung lắm. Cần mình mở giáo trình hỗ trợ thì cứ gọi nhé."
+          },
+          {
+            "id": "chat_single_turn_vn_chat_0a5604a13f69d870",
+            "type": "single_turn_vn_chat",
+            "no_json_bleed": true,
+            "no_cjk": true,
+            "vi_natural": true,
+            "ms": 1275.7,
+            "preview": "Kế hoạch làm 5 bài tập kiểm chứng cho phần SVM rất hợp lý đó! Làm gọn từng bước như vậy dễ giữ nhịp tập trung lắm. Cần mình mở giáo trình hỗ trợ thì cứ gọi nhé."
+          },
+          {
+            "id": "chat_single_turn_vn_chat_9c6096af97a8868e",
+            "type": "single_turn_vn_chat",
+            "no_json_bleed": true,
+            "no_cjk": true,
+            "vi_natural": true,
+            "ms": 1235.1,
+            "preview": "Kế hoạch ôn chéo cho phần Boxplot rất hợp lý đó! Làm gọn từng bước như vậy dễ giữ nhịp tập trung lắm. Cần mình mở giáo trình hỗ trợ thì cứ gọi nhé."
+          },
+          {
+            "id": "chat_single_turn_vn_chat_761d1ff0e9b5af5c",
+            "type": "single_turn_vn_chat",
+            "no_json_bleed": true,
+            "no_cjk": true,
+            "vi_natural": true,
+            "ms": 1430.3,
+            "preview": "Kế hoạch làm 5 bài tập nhỏ để kiểm chứng chủ đề Lasso Regression rất hợp lý đó! Làm gọn từng bước như vậy dễ giữ nhịp tập trung lắm. Cần mình mở giáo trình hỗ trợ thì cứ gọi nhé."
+          },
+          {
+            "id": "chat_multi_turn_vn_chat_b490b2d85d7a1699",
+            "type": "multi_turn_vn_chat",
+            "no_json_bleed": true,
+            "no_cjk": true,
+            "vi_natural": true,
+            "ms": 1000.6,
+            "preview": "Kế hoạch mang sách vở chuẩn bị kỹ như vậy dễ giữ nhịp tập trung lắm. Cần mình mở giáo trình hỗ trợ thì cứ gọi nhé."
           }
         ]
       },
@@ -1307,93 +1565,122 @@
         "no_json_bleed": 8,
         "no_cjk_leak": 8,
         "vi_natural_ok": 8,
-        "avg_chars": 368.5,
+        "distinct_2": 0.6982,
+        "template_collapse_rate": 0.125,
+        "avg_chars": 1007.5,
         "latency": {
-          "mean_ms": 3565.676,
-          "std_ms": 3031.199,
-          "median_p50_ms": 2061.98,
-          "p95_ms": 8659.119,
-          "min_ms": 1598.296,
-          "max_ms": 9263.136
+          "mean_ms": 8230.322,
+          "std_ms": 4354.189,
+          "median_p50_ms": 8094.428,
+          "p95_ms": 14289.856,
+          "min_ms": 2128.86,
+          "max_ms": 16630.567
         },
         "details": [
           {
-            "id": "chat_multi_turn_vn_chat_43ed67d49fc46329",
-            "type": "multi_turn_vn_chat",
-            "no_json_bleed": true,
-            "no_cjk": true,
-            "vi_natural": true,
-            "ms": 7537.4,
-            "preview": "Tất nhiên là ổn, TOS ạ! Mình sẽ giúp bạn tóm tắt chương 1 môn Tiền xử lý dữ liệu nhé. Chương này thường bao gồm những nội dung nào? Bạn có thể chia sẻ một chút về cấu trúc chương trình của mình không?"
-          },
-          {
-            "id": "chat_multi_turn_vn_chat_03c8982e03f145e7",
-            "type": "multi_turn_vn_chat",
-            "no_json_bleed": true,
-            "no_cjk": true,
-            "vi_natural": true,
-            "ms": 2021.2,
-            "preview": "Chào bạn! Đúng rồi đó, TOS luôn sẵn sàng hỗ trợ bạn xem lại slide môn Xác suất thống kê hoặc bất kỳ môn học nào khác. Bạn muốn tôi giúp bạn tóm tắt nội dung quan trọng, giải thích các khái niệm khó hiểu, hoặc có cần hỗ t"
-          },
-          {
-            "id": "chat_multi_turn_vn_chat_599be127565ac584",
-            "type": "multi_turn_vn_chat",
-            "no_json_bleed": true,
-            "no_cjk": true,
-            "vi_natural": true,
-            "ms": 1779.8,
-            "preview": "Chào bạn! Làm bài tập môn Xác suất thống kê là một cách tốt để củng cố kiến thức của mình. Bạn có cần tôi giúp gì không? Ví dụ như tìm hiểu về các khái niệm, giải thích công thức, hay chỉ cần một số bài tập để thực hành?"
-          },
-          {
-            "id": "chat_multi_turn_vn_chat_5cfa472bd2633a25",
-            "type": "multi_turn_vn_chat",
-            "no_json_bleed": true,
-            "no_cjk": true,
-            "vi_natural": true,
-            "ms": 1746.4,
-            "preview": "Tất nhiên, TOS ạ! Tiền xử lý dữ liệu là một phần quan trọng trong việc chuẩn bị dữ liệu cho các phân tích sau này. Bạn cần xem lại phần nào cụ thể không? Tôi có thể giúp bạn tổng hợp một số điểm chính nếu bạn muốn."
-          },
-          {
-            "id": "chat_multi_turn_vn_chat_7a5925d6a028fabd",
-            "type": "multi_turn_vn_chat",
-            "no_json_bleed": true,
-            "no_cjk": true,
-            "vi_natural": true,
-            "ms": 9263.1,
-            "preview": "Tất nhiên là ổn rồi, TOS! Chương 1 về Cấu trúc dữ liệu thường bao gồm những nội dung cơ bản như định nghĩa cấu trúc dữ liệu, các loại cấu trúc dữ liệu cơ bản (như mảng, danh sách liên kết, cây, đồ thị), và một số khái ni"
-          },
-          {
-            "id": "chat_multi_turn_vn_chat_348fc80847279549",
-            "type": "multi_turn_vn_chat",
-            "no_json_bleed": true,
-            "no_cjk": true,
-            "vi_natural": true,
-            "ms": 1598.3,
-            "preview": "Tất nhiên, TOS ạ! Mình sẽ hỗ trợ bạn trong 45 phút học môn Tiền xử lý dữ liệu. Bạn muốn tập trung vào những phần nào cụ thể? Hoặc có bài tập nào bạn muốn thảo luận không?"
-          },
-          {
-            "id": "chat_multi_turn_vn_chat_83f6f0185c0dbb20",
-            "type": "multi_turn_vn_chat",
-            "no_json_bleed": true,
-            "no_cjk": true,
-            "vi_natural": true,
-            "ms": 2476.5,
-            "preview": "Chào bạn! Làm bài tập môn Xác suất thống kê hôm nay là một ý tưởng tốt nhé. Môn này có nhiều dạng bài tập khác nhau, từ tính xác suất đơn giản đến phân tích dữ liệu phức tạp. Bạn cần hỗ trợ ở phần nào không? Tôi có thể g"
-          },
-          {
-            "id": "chat_single_turn_vn_chat_4ecde205db1d5874",
+            "id": "chat_single_turn_vn_chat_ea310e1d33fd8679",
             "type": "single_turn_vn_chat",
             "no_json_bleed": true,
             "no_cjk": true,
             "vi_natural": true,
-            "ms": 2102.7,
-            "preview": "Xin chào bạn! Tôi hiểu rằng bạn đang cảm thấy bị áp lực với nhiều deadline học tập. Hãy thử sắp xếp thời gian một cách hợp lý và chia nhỏ công việc để không bị quá tải nhé. Nếu cần, tôi có thể giúp bạn lập lịch hoặc đưa "
+            "ms": 16630.6,
+            "preview": "Lasso Regression là một phương pháp hồi quy trong machine learning và thống kê học. Nó giúp cải thiện mô hình bằng cách áp dụng penalty cho các hệ số của các biến độc lập. Dưới đây là một số gợi ý để bạn học nhanh về Las"
+          },
+          {
+            "id": "chat_single_turn_vn_chat_3b41c1b8628db005",
+            "type": "single_turn_vn_chat",
+            "no_json_bleed": true,
+            "no_cjk": true,
+            "vi_natural": true,
+            "ms": 9942.8,
+            "preview": "Boxplot là một công cụ thống kê rất hữu ích để phân tích dữ liệu. Bước thực hành boxplot thường bao gồm các bước sau:\n\n1. **Sắp xếp dữ liệu**: Đảm bảo dữ liệu đã được sắp xếp theo thứ tự tăng dần.\n\n2. **Tìm các giá trị đ"
+          },
+          {
+            "id": "chat_single_turn_vn_chat_306e8428d01e9d2d",
+            "type": "single_turn_vn_chat",
+            "no_json_bleed": true,
+            "no_cjk": true,
+            "vi_natural": true,
+            "ms": 9832.4,
+            "preview": "Chào bạn! Khi ônMissing Values (xử lý dữ liệu khuyết thiếu) trong thống kê, bạn cần chú ý đến một số điểm quan trọng để đảm bảo chất lượng dữ liệu:\n\n1. **Phân tích nguyên nhân**: Đầu tiên, hãy xác định tại sao dữ liệu có"
+          },
+          {
+            "id": "chat_multi_turn_vn_chat_b582bed53a79da08",
+            "type": "multi_turn_vn_chat",
+            "no_json_bleed": true,
+            "no_cjk": true,
+            "vi_natural": true,
+            "ms": 4004.3,
+            "preview": "Rất tốt! Bố cục như vậy sẽ giúp bạn dễ dàng ôn tập và nắm bắt kiến thức một cách nhanh chóng. Dưới đây là một ví dụ về cách bạn có thể sắp xếp ghi chú của mình:\n\n| **Khái niệm** | **Điều kiện áp dụng** | **Lỗi hay gặp** "
+          },
+          {
+            "id": "chat_single_turn_vn_chat_0a5604a13f69d870",
+            "type": "single_turn_vn_chat",
+            "no_json_bleed": true,
+            "no_cjk": true,
+            "vi_natural": true,
+            "ms": 7719.8,
+            "preview": "Chào bạn! Để kiểm chứng phần SVM (Support Vector Machine), bạn có thể thử với các hướng sau:\n\n1. **Bài tập phân loại dữ liệu**:\n   - Sử dụng tập dữ liệu phân loại đơn giản như Iris hoặc MNIST.\n   - Xác định các hyperpara"
+          },
+          {
+            "id": "chat_single_turn_vn_chat_9c6096af97a8868e",
+            "type": "single_turn_vn_chat",
+            "no_json_bleed": true,
+            "no_cjk": true,
+            "vi_natural": true,
+            "ms": 8469.0,
+            "preview": "Tối nay để ôn tập về Boxplot, mình nghĩ có thể chia thành các bước như sau:\n\n1. **Giải thích cơ bản về Boxplot**: Giới thiệu về ý nghĩa của các phần tử trong Boxplot như phần giữa (quartiles), whiskers, và outliers.\n\n2. "
+          },
+          {
+            "id": "chat_single_turn_vn_chat_761d1ff0e9b5af5c",
+            "type": "single_turn_vn_chat",
+            "no_json_bleed": true,
+            "no_cjk": true,
+            "vi_natural": true,
+            "ms": 7114.8,
+            "preview": "Chào bạn! Việc lựa chọn giữa đọc lý thuyết và làm bài tập thực hành đều rất quan trọng cho việc hiểu rõ về Lasso Regression. Tuy nhiên, nếu phải chọn một cách, việc làm 5 bài tập nhỏ sẽ giúp bạn hiểu rõ hơn về cách thức "
+          },
+          {
+            "id": "chat_multi_turn_vn_chat_b490b2d85d7a1699",
+            "type": "multi_turn_vn_chat",
+            "no_json_bleed": true,
+            "no_cjk": true,
+            "vi_natural": true,
+            "ms": 2128.9,
+            "preview": "Rất may bạn đã nhớ ra kịp thời nhé! Mang theo tài liệu đúng là rất quan trọng, nó sẽ giúp bạn theo dõi bài học và ghi chép các điểm cần nhớ một cách dễ dàng hơn. Nếu có bất kỳ câu hỏi nào về nội dung môn học hoặc cần hỗ "
           }
         ]
       }
     }
   },
   "axis_3_mode_switch": {
+    "tos-v3": {
+      "passed": 3,
+      "total": 3,
+      "rows": [
+        {
+          "mode": "JSON_TOOL",
+          "ok": true,
+          "reason": "ok",
+          "ms": 5949.5,
+          "reply": "{\"tool_name\": \"xem_lan_thi\"}"
+        },
+        {
+          "mode": "TUTOR",
+          "ok": true,
+          "reason": "ok",
+          "ms": 2051.6,
+          "reply": "Dựa trên trích đoạn trong tài liệu [GT Hoc may - Chuong 1 - Trang 21]:\n\nHoc co giam sat su dung cac cap du lieu (x_i, y_i) co nhan.\n\n• **Nguồn trích dẫn:** [GT Hoc may - Chuong 1 - Trang 21] (giữ nguyên thuật ngữ gốc để đối chiếu trực tiếp trong PDF)."
+        },
+        {
+          "mode": "CHAT",
+          "ok": true,
+          "reason": "ok",
+          "ms": 2111.0,
+          "reply": "Rất tiếc khi nghe bạn vất vả với nhiều bài tập. Để buổi học trôi chảy hơn, hãy dành 15 phút mở đầu với phần khái niệm nền tảng. Sau đó áp dụng ngay mẹo thực hành: [mẹo học kèm ví dụ]. (phần Tính chất đồng thời). Mỗi ngày nắm trọn một khái niệm nhỏ thôi, cuối k"
+        }
+      ]
+    },
     "tos-v2": {
       "passed": 3,
       "total": 3,
@@ -1402,49 +1689,22 @@
           "mode": "JSON_TOOL",
           "ok": true,
           "reason": "ok",
-          "ms": 4982.1,
+          "ms": 5262.5,
           "reply": "{\"tool_name\": \"xem_ket_qua_hoc_vien\"}"
         },
         {
           "mode": "TUTOR",
           "ok": true,
           "reason": "ok",
-          "ms": 2211.1,
+          "ms": 2294.6,
           "reply": "Dựa trên trích đoạn trong giáo trình tiếng Anh [GT Hoc may - Chuong 1 - Trang 21]:\n\nHoc co giam sat su dung cac cap du lieu (x_i, y_i) co nhan. Hay tom tat 2 cau de hieu.\n\n• **Nguồn trích dẫn:** [GT Hoc may - Chuong 1 - Trang 21] (giữ nguyên thuật ngữ gốc để đ"
         },
         {
           "mode": "CHAT",
           "ok": true,
           "reason": "ok",
-          "ms": 859.7,
+          "ms": 934.6,
           "reply": "Kế hoạch làm bài tập gọn từng bước như vậy dễ giữ nhịp tập trung lắm. Cần mình mở giáo trình hỗ trợ thì cứ gọi nhé."
-        }
-      ]
-    },
-    "tos:latest": {
-      "passed": 1,
-      "total": 3,
-      "rows": [
-        {
-          "mode": "JSON_TOOL",
-          "ok": true,
-          "reason": "ok",
-          "ms": 5337.6,
-          "reply": "{\"tool_name\": \"tinh_khoang_cach_ngay\"}"
-        },
-        {
-          "mode": "TUTOR",
-          "ok": false,
-          "reason": "json_bleed_or_missing_citation",
-          "ms": 2430.8,
-          "reply": "Bien lai AST: {\"mode\": \"tutor\", \"tool_name\": \"tinh_thong_ke_day_so\", \"arguments\": {\"numbers\": [75.0, 91.0, 68.0, 86.0, 73.0]}, \"reply\": \"Da an danh du lieu [75.0, 91.0, 68.0, 86.0, 73.0]. Tong va trung binh day so la 78.0.\"}"
-        },
-        {
-          "mode": "CHAT",
-          "ok": false,
-          "reason": "json_bleed_or_non_vi",
-          "ms": 609.5,
-          "reply": "Tinh tien dien sinh hoat cho 250 kWh:"
         }
       ]
     }

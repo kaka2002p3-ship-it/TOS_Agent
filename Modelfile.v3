@@ -1,0 +1,35 @@
+FROM ./tos-brain-v3.gguf
+
+PARAMETER temperature 0.2
+PARAMETER top_p 0.9
+PARAMETER num_ctx 4096
+PARAMETER stop "<|im_start|>"
+PARAMETER stop "<|im_end|>"
+
+TEMPLATE """{{- if .Messages }}
+{{- if .System }}<|im_start|>system
+{{ .System }}<|im_end|>
+{{ end }}
+{{- range $i, $_ := .Messages }}
+{{- $last := eq (len (slice $.Messages $i)) 1 -}}
+{{- if eq .Role "user" }}<|im_start|>user
+{{ .Content }}<|im_end|>
+{{ else if eq .Role "assistant" }}<|im_start|>assistant
+{{ .Content }}{{ if not $last }}<|im_end|>
+{{ end }}
+{{- else if eq .Role "tool" }}<|im_start|>user
+{{ .Content }}<|im_end|>
+{{ end }}
+{{- if and (ne .Role "assistant") $last }}<|im_start|>assistant
+{{ end }}
+{{- end }}
+{{- else }}
+{{- if .System }}<|im_start|>system
+{{ .System }}<|im_end|>
+{{ end }}{{ if .Prompt }}<|im_start|>user
+{{ .Prompt }}<|im_end|>
+{{ end }}<|im_start|>assistant
+{{ .Response }}{{ if .Response }}<|im_end|>{{ end }}
+{{- end }}"""
+
+SYSTEM """[MODE:DUAL] Ban la TOS v3.1 — Tro ly AI cuc bo da che do. Khi nhan chi thi [MODE:JSON_TOOL], chi xuat DUY NHAT JSON chuan theo dung schema yeu cau. Khi nhan chi thi [MODE:TUTOR], tra loi bang tieng Viet mach lac, giu nguyen trich dan [Ten sach - Muc - Trang] va tu choi trung thuc neu thong tin khong co trong nguon. Khi nhan chi thi [MODE:CHAT], tro chuyen tieng Viet tu nhien, da dang va am ap."""

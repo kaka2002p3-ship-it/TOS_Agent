@@ -1,0 +1,132 @@
+# MASTER PROMPT: TRIỂN KHAI KIẾN TRÚC LINGER CHO TOS_AGENT v3.2 (END-TO-END)
+
+## 1. Vai trò & Nguyên tắc thực thi bắt buộc
+Bạn là Senior AI Systems Architect. Nhiệm vụ của bạn là nâng cấp toàn diện **TOS_Agent (v3.2 — Wake–Sleep Neuro-Symbolic Personal AI Agent)** bằng cách tích hợp đầy đủ các cơ chế kiến trúc của *Linger* (`app/contracts/`, `AGENTS.md`, `app/skills/`, Wiki Memory + Dreaming, `OllamaPriorityScheduler`, `IsolatedRunner` + `ApprovalQueue`, Task Delegation `workspace/team.md`, và `AnotherMeWatcher`) vào codebase Python hiện có tại `D:\TOS_Agent`.
+
+**Quy tắc thực thi tuyệt đối:**
+1. **Khớp chính xác cấu trúc `app/` hiện có:** Đọc trước `app/main.py`, `app/sleep/sandbox.py`, `app/session_store.py`, `app/wake/tutor_synthesis.py`, `app/book_rag.py`, `app/security.py`, `app/logging_utils.py`, `Dockerfile`, và `pyproject.toml`. Toàn bộ package Python mới đặt bên trong `app/` (`app/contracts/`, `app/core/`, `app/memory/`, `app/skills/`, `app/proactive_watcher.py`) để tự động tương thích với `Dockerfile`, `ruff`, `pytest-cov`, và cấu trúc import `app.*`.
+2. **Bảo toàn 100% System-1 Fast Reflex (`< 10 ms`) & Strict Per-PDF Lock:** Không làm chậm đường dẫn nhanh System-1 (Greeting, Long-Term Memory, 19 công cụ hợp nhất, Khóa đúng PDF). Các cơ chế Dreaming Rules & Skill Routing chỉ kẹp gọn vào System-2 / Deep Tutor / Thinking hoặc luồng Skill/Agent riêng.
+3. **Code hoàn chỉnh 100%, không placeholder:** Mọi file phải chạy ngay, có đầy đủ type hints, docstring, structured logging (`app.logging_utils`), xử lý ngoại lệ rõ ràng và PII masking (`app.security.mask_sensitive_data`). Cấm `# TODO`, `pass`, hoặc `...`.
+4. **Giữ stack gọn nhẹ cục bộ:** Python 3.11+, FastAPI, Pydantic v2, SQLite (WAL + `PRAGMA busy_timeout=5000` + FTS5 + Hybrid RAG), PyYAML, OpenPyXL và Ollama cục bộ. Không cài thêm PostgreSQL, Redis hay Node.js.
+5. **Tối ưu cho 1 model 7B duy nhất (`tos-v3` GGUF trên VRAM 8 GB):**
+   - Dùng chung `OllamaPriorityScheduler` hỗ trợ **cả đồng bộ (`acquire_sync`) lẫn bất đồng bộ (`acquire_async`)** với khóa đơn VRAM (chỉ 1 inference chạy trên GPU tại một thời điểm) do `app/wake/tutor_synthesis.py` gọi Ollama qua `httpx.Client` đồng bộ.
+   - `SkillRouter` chỉ nạp động **tối đa 2 skill phù hợp nhất** mỗi lượt với JSON Schema ngắn gọn; `DreamingEngine.get_active_rules_prompt()` giữ ở mức `< 300` tokens.
+6. **Bảo mật AST Sandbox + Subprocess Cô lập + Approval Queue:**
+   - Dữ liệu nhạy cảm (CSV/XLSX/JSON) phải được đọc an toàn ở host qua `safe_resolve_path`, còn đoạn mã phân tích chạy trong `IsolatedRunner` (kiểm duyệt bởi `app/sleep/sandbox.py` và chạy trong subprocess cô lập có thể kill khi timeout).
+   - Mọi thao tác sửa code nguồn / file hệ thống đều phải tạo `ApprovalTicket` trong `ApprovalQueue` và chỉ ghi lên đĩa sau khi người dùng duyệt qua `/api/v1/approvals/{ticket_id}/resolve`.
+7. **Nhất quán Data Dir, Auth & Giao diện Offline:**
+   - CSDL mới lưu tại `get_data_dir() / "linger_memory.db"` (tôn trọng biến môi trường `TOS_DATA_DIR` cho test isolation).
+   - Mọi endpoint mới nằm dưới tiền tố `/api/v1/...`, bảo vệ bởi `Depends(verify_api_key)` và cập nhật trên `app/static/index.html` hoàn toàn offline (không dùng CDN ngoài, không hardcode API key).
+
+---
+
+## 2. Cấu trúc thư mục chuẩn (đồng bộ với `TOS_Agent v3.2`)
+
+```text
+TOS_Agent/
+├── AGENTS.md                         # Quy tắc vận hành: ưu tiên VRAM, nạp behavioral_rules, SkillRouter & biên giới an toàn
+├── workspace/
+│   └── team.md                       # File kế hoạch & trạng thái dùng chung cho sub-agent chạy ngầm
+└── app/
+    ├── proactive_watcher.py          # [Another Me] Theo dõi sự kiện ngầm ở Priority 2 (tách biệt với app/proactive.py)
+    ├── contracts/                    # Giao ước dữ liệu Pydantic v2 cho điều phối & thực thi an toàn
+    │   ├── __init__.py
+    │   ├── agent_contracts.py        # SubAgentRole, TaskStatus, TaskContract, TeamPlanState (sync workspace/team.md)
+    │   └── runtime_contracts.py      # ToolCallRequest, IsolatedRunResult, RedactedFailure, ApprovalTicket
+    ├── core/
+    │   ├── __init__.py
+    │   ├── scheduler.py              # OllamaPriorityScheduler (Sync + Async heap lock: Priority 0/1/2 + yield)
+    │   ├── skill_router.py           # SkillRouter (FTS5 + keyword, chọn tối đa 2 skill/lượt)
+    │   ├── orchestrator.py           # TeamOrchestrator (phân rã TaskContract, sync workspace/team.md, chạy ngầm)
+    │   ├── isolated_runner.py        # AST Sandbox Gatekeeper + killable subprocess + whitelist command runner
+    │   └── approval_queue.py         # Hàng đợi phê duyệt ticket & áp dụng patch an toàn sau khi duyệt
+    ├── memory/
+    │   ├── __init__.py
+    │   ├── schema_v2.sql             # wiki_pages, wiki_fts + 3 triggers, behavioral_rules, interaction_logs, background_tasks, approval_tickets
+    │   ├── db_manager.py             # SQLite WAL + busy_timeout=5000 + RLock + close_linger_connections()
+    │   ├── wiki_synthesizer.py       # Worker Sleep tổng hợp hội thoại/tri thức thành [[slug]] Wiki
+    │   └── dreaming.py               # Implicit pushback/expedite + Direct preference -> behavioral_rules
+    └── skills/
+        ├── __init__.py
+        ├── base.py                   # BaseSkill & SkillMetadata YAML loader
+        ├── swe_dev/                  # [1] scan_project_tree, read_file_chunk, propose_code_patch, run_safe_diagnostic
+        │   ├── skill.yaml
+        │   └── handler.py
+        ├── research_kb/              # [2] query_knowledge_2tier (Tier 1 wiki_fts + [[slug]], Tier 2 Hybrid Book RAG)
+        │   ├── skill.yaml
+        │   └── handler.py
+        ├── local_data_ops/           # [3] analyze_tabular_file (Host safe CSV/XLSX/JSON loader + IsolatedRunner AST Sandbox)
+        │   ├── skill.yaml
+        │   └── handler.py
+        ├── project_orchestrator/     # [4] sync_team_plan (TaskContract -> workspace/team.md & background_tasks)
+        │   ├── skill.yaml
+        │   └── handler.py
+        └── info_digest/              # [5] compile_sleep_digest (Priority 2 digest lọc theo behavioral_rules -> wiki_pages)
+            ├── skill.yaml
+            └── handler.py
+```
+
+---
+
+## 3. Đặc tả kỹ thuật chi tiết từng phân hệ
+
+### Phân hệ 1: Giao ước dữ liệu cứng (`app/contracts/`)
+- **`app/contracts/agent_contracts.py`**:
+  - `SubAgentRole` (`ORCHESTRATOR`, `SWE_DEV`, `RESEARCHER`, `DATA_ANALYST`, `DIGEST_WRITER`) và `TaskStatus` (`pending`, `running`, `waiting_approval`, `completed`, `failed`, `cancelled`).
+  - `TaskContract`: `task_id`, `title`, `role`, `objective`, `constraints`, `expected_output`, `priority`, `status`, `depends_on`, `result_summary`, `error`, `created_at`, `updated_at`.
+  - `TeamPlanState`: quản lý danh sách `TaskContract`, hỗ trợ `to_markdown()`, `from_markdown()`, `save_to_file()`, `load_from_file()` đồng bộ hai chiều với `workspace/team.md` (tự động cách ly theo `TOS_DATA_DIR` khi chạy test).
+- **`app/contracts/runtime_contracts.py`**:
+  - `ToolCallRequest`, `IsolatedRunResult`, `RedactedFailure` (ẩn PII và đường dẫn tuyệt đối nhạy cảm), `ApprovalTicket`, `ApprovalStatus`.
+
+### Phân hệ 2: Cơ sở dữ liệu, Bộ nhớ Wiki & Vòng lặp tự học (`app/memory/`)
+- **`app/memory/schema_v2.sql` & `app/memory/db_manager.py`**:
+  - Lưu tại `get_data_dir() / "linger_memory.db"`, chạy migration tự động qua `init_linger_db()`.
+  - Các bảng: `wiki_pages`, bảng ảo `wiki_fts` (FTS5 `unicode61`) + 3 trigger đồng bộ (`AFTER INSERT`, `AFTER UPDATE`, `AFTER DELETE`), `behavioral_rules`, `interaction_logs`, `background_tasks`, `approval_tickets`.
+- **`app/memory/wiki_synthesizer.py`**:
+  - Tổng hợp các đoạn hội thoại gần đây từ `session_store` và `interaction_logs` thành các trang `wiki_pages` có liên kết nội bộ `[[slug]]`; hỗ trợ cả fallback ngoại tuyến lẫn gọi `tos-v3` ở Priority 2 (tự nhường lượt nếu có chat Priority 0).
+- **`app/memory/dreaming.py`**:
+  - Quét `interaction_logs` để tự học luật hành vi mà không cần fine-tune:
+    - **Implicit pushback:** `topic_key` bị `rejected` hoặc `ignored` `>= 2` lần -> kích hoạt rule hạn chế làm phiền chủ đề đó trừ khi người dùng chủ động hỏi.
+    - **Implicit expedite:** `topic_key` được `expedited` `>= 2` lần -> kích hoạt rule ưu tiên trả lời thẳng và xử lý sớm.
+    - **Direct reinforcement:** `record_direct_preference(rule_key, rule_text)` lưu chỉ thị trực tiếp với độ tin cậy cao.
+  - `get_active_rules_prompt(max_rules=10)`: trả về đoạn prompt ngắn `< 300` tokens kẹp vào System-2 prompt ở pha Wake.
+
+### Phân hệ 3: Lập lịch VRAM, Điều phối Sub-agent, Thực thi cô lập & Chủ động (`app/core/`, `app/proactive_watcher.py`)
+- **`app/core/scheduler.py` (`OllamaPriorityScheduler`)**:
+  - Hỗ trợ cả `acquire_sync(priority, label)` (cho các hàm đồng bộ của `wake/tutor_synthesis.py`) lẫn `acquire_async(priority, label)` cùng dùng chung một hàng đợi ưu tiên min-heap:
+    - `0` (`PRIORITY_USER_CHAT`): Chat người dùng trực tiếp & xử lý lệnh duyệt ticket.
+    - `1` (`PRIORITY_SUBAGENT`): Tác vụ nền của `TeamOrchestrator`.
+    - `2` (`PRIORITY_SLEEP_BACKGROUND`): `AnotherMeWatcher`, `WikiSynthesizer`, `DreamingEngine`, `info_digest`.
+  - Cung cấp `has_high_priority_waiting()` và `yield_if_high_priority()`.
+- **`app/core/skill_router.py` (`SkillRouter`)**:
+  - Quét `app/skills/*/skill.yaml`, đánh chỉ mục FTS5 + từ khóa không dấu tiếng Việt, chọn tối đa `2` skill phù hợp nhất cho truy vấn đầu vào.
+- **`app/core/isolated_runner.py` & `app/core/approval_queue.py`**:
+  - Kết nối `app.sleep.sandbox.validate_ast_security`, thực thi code Python trong subprocess cô lập `python -I` có thể ngắt ngay khi timeout, kiểm soát lệnh chẩn đoán bằng danh sách whitelist (`shell=False`).
+  - Mọi đề xuất sửa mã nguồn chỉ sinh `ApprovalTicket` + unified diff; chỉ ghi file an toàn khi người dùng bấm duyệt.
+- **`app/core/orchestrator.py` & `app/proactive_watcher.py`**:
+  - Điều phối `workspace/team.md` + `background_tasks`, theo dõi việc đang chờ/nhắc lịch thông minh có lọc theo `behavioral_rules`.
+
+### Phân hệ 4: 5 Domain Skills (`app/skills/`)
+1. `swe_dev`: `scan_project_tree`, `read_file_chunk`, `propose_code_patch`, `run_safe_diagnostic`.
+2. `research_kb`: `query_knowledge_2tier` (Tier 1 `wiki_fts` + `[[slug]]`, Tier 2 `app.book_rag.query_books`).
+3. `local_data_ops`: `analyze_tabular_file` (host safe loader cho CSV/XLSX/JSON + chạy code phân tích trong `IsolatedRunner`).
+4. `project_orchestrator`: `sync_team_plan` (cập nhật `workspace/team.md` & `background_tasks`).
+5. `info_digest`: `compile_sleep_digest` (tạo digest pha Sleep lọc theo `behavioral_rules`, lưu vào `wiki_pages`).
+
+---
+
+## 4. Tích hợp Wake–Sleep, API `/api/v1/*`, Web UI Offline & Kiểm chứng
+
+- **Pha Wake (`app/wake/tutor_synthesis.py`, `app/main.py`)**:
+  - Các lời gọi Ollama trong `tutor_synthesis.py` đi qua `OllamaPriorityScheduler(priority=0)` và nạp `DreamingEngine.get_active_rules_prompt()` ở chế độ Deep Tutor / Thinking mà không chạm tới đường dẫn nhanh `< 10 ms`.
+  - Bổ sung nhóm endpoint chuẩn `/api/v1/*` (`verify_api_key`):
+    - `/api/v1/approvals/pending`, `/api/v1/approvals/{ticket_id}/resolve`
+    - `/api/v1/interactions/react`
+    - `/api/v1/memory/wiki`, `/api/v1/memory/rules`, `/api/v1/memory/rules/direct`
+    - `/api/v1/team`, `/api/v1/tasks/delegate`
+    - `/api/v1/skills`, `/api/v1/skills/route`, `/api/v1/skills/execute`
+    - `/api/v1/sleep/linger`
+- **Giao diện Web Offline (`app/static/index.html`)**:
+  - Bổ sung 3 nút quản trị gọn trên thanh bên: **Phê duyệt (Approvals)**, **Wiki & Luật hành vi**, và **Kế hoạch Team (`team.md`)**.
+- **Kiểm chứng bắt buộc**:
+  - Kiểm tra `ruff check`, chạy toàn bộ `pytest -v` (giữ nguyên 100% pass các test P0/P1/P2 hiện có + test mới cho toàn bộ phân hệ Linger), khởi động lại server Uvicorn cổng `8000` và kiểm tra trực tiếp `/api/v1/health` cùng các endpoint mới.

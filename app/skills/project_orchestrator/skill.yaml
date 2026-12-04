@@ -1,0 +1,25 @@
+name: project_orchestrator
+version: "1.0.0"
+description: "Quản lý dự án dài hạn & điều phối đội tác tử phụ (Task Delegation) qua workspace/team.md và background_tasks."
+priority: 1
+triggers:
+  - ke hoach
+  - du an
+  - team
+  - phan ra
+  - delegate
+  - task
+  - lo trinh
+  - orchestrate
+  - subagent
+  - cong viec
+tools:
+  - name: sync_team_plan
+    description: "Chuyển đổi mục tiêu dự án thành TaskContract trong workspace/team.md và bảng background_tasks."
+    requires_approval: false
+    parameters:
+      type: object
+      properties:
+        goal: { type: string }
+        tasks: { type: array }
+        trigger_execution: { type: boolean }

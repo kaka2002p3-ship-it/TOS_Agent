@@ -1,0 +1,56 @@
+name: swe_dev
+version: "1.0.0"
+description: "Kỹ thuật phần mềm & DevOps cục bộ: đọc mã nguồn có kiểm soát, đề xuất patch qua ApprovalQueue và chạy chẩn đoán whitelist."
+priority: 1
+triggers:
+  - code
+  - python
+  - bug
+  - patch
+  - diff
+  - refactor
+  - ruff
+  - pytest
+  - test
+  - file
+  - tree
+  - ma nguon
+  - sua loi
+  - devops
+tools:
+  - name: scan_project_tree
+    description: "Liệt kê cây thư mục dự án an toàn (giới hạn độ sâu, bỏ qua .venv/.git)."
+    requires_approval: false
+    parameters:
+      type: object
+      properties:
+        subdir: { type: string }
+        max_depth: { type: integer }
+        max_entries: { type: integer }
+  - name: read_file_chunk
+    description: "Đọc đoạn dòng cụ thể của file mã nguồn trong dự án (chặn .env và traversal)."
+    requires_approval: false
+    parameters:
+      type: object
+      properties:
+        rel_path: { type: string }
+        start_line: { type: integer }
+        end_line: { type: integer }
+  - name: propose_code_patch
+    description: "Kiểm tra AST, tạo unified diff và xếp vào ApprovalQueue chờ duyệt trước khi sửa file."
+    requires_approval: true
+    parameters:
+      type: object
+      properties:
+        rel_path: { type: string }
+        target_snippet: { type: string }
+        replacement_snippet: { type: string }
+        reason: { type: string }
+  - name: run_safe_diagnostic
+    description: "Chạy kiểm tra ruff, pytest hoặc py_compile trong IsolatedRunner whitelist."
+    requires_approval: false
+    parameters:
+      type: object
+      properties:
+        command: { type: string }
+        target: { type: string }

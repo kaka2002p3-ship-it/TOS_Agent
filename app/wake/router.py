@@ -4,6 +4,7 @@ keyword conflict guardrails, deep-tutor intent detection, and trace validation h
 """
 
 import json
+import logging
 import math
 import os
 import re
@@ -11,6 +12,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+from app.logging_utils import get_logger, log_event
 from app.schemas import ConsolidatedTool, ReActStep, WakeTraceRecord
 from app.security import safe_resolve_path
 from app.wake.config import (
@@ -24,6 +26,12 @@ from app.wake.config import (
 )
 from app.wake.extractors import get_schedule_filter_keywords
 
+_LOGGER = get_logger("wake.router")
+
+_BOOK_EXPLICIT_REF_RE = re.compile(
+    r"\b(?:sach|cuon sach|quyen sach|giao trinh|tai lieu|pdf|chuong\s+\d+|chapter\s+\d+|muc\s+\d+)\b"
+)
+
 
 def is_deep_tutor_intent(query: str) -> bool:
     """
@@ -32,6 +40,7 @@ def is_deep_tutor_intent(query: str) -> bool:
     deep explanation/comparison without hitting a structured domain tool).
     """
     norm = expand_vietnamese_synonyms(strip_vietnamese_accents(query))
+    has_explicit_book_ref = bool(_BOOK_EXPLICIT_REF_RE.search(norm))
     if re.search(
         r"\b(?:ke hoach on tap|len ke hoach|lo trinh hoc|de cuong on tap|on tap \d+ ngay|chuan bi thi|meo thi|tu van hoc)\b",
         norm,
@@ -42,13 +51,47 @@ def is_deep_tutor_intent(query: str) -> bool:
         norm,
     ):
         return True
-    if re.search(r"\b(?:viet code|doan code|viet ham|lap trinh|tao script|vi du code)\b", norm):
+    if re.search(r"\b(?:viet code|doan code|viet ham|tao script|vi du code)\b", norm):
+        return True
+    if not has_explicit_book_ref and re.search(r"\blap trinh\b", norm):
         return True
     if re.search(r"\b(?:so sanh|phan biet|khac nhau giua)\b", norm) and re.search(r"\b(?:va|voi|hay|so voi)\b", norm):
         return True
     if re.search(r"\b(?:giai thich de hieu|phan tich sau|huong dan chi tiet|tu van giup)\b", norm):
         return True
     return False
+
+
+def _is_casual_chatter_ood(query: str) -> bool:
+    """Detect casual entertainment or small-talk statements that should not invoke LLM thinking."""
+    norm = strip_vietnamese_accents(query)
+    if re.search(
+        r"\b(?:ke chuyen cuoi|chuyen cuoi|troi dep qua|troi mua qua|moi mua\b.*\bsach|buon qua|chan qua|hat di)\b",
+        norm,
+    ):
+        return True
+    if re.search(r"^ke cho toi nghe\b", norm) and "?" not in str(query or ""):
+        return True
+    return False
+
+
+def is_new_thinking_question(query: str) -> bool:
+    """
+    Detect genuinely new / unseen questions that should trigger explicit step-by-step
+    thinking (<think>...</think>) before answering, while keeping casual small talk out of LLM.
+    """
+    raw = str(query or "").strip()
+    if len(raw) < 8 or _is_casual_chatter_ood(raw):
+        return False
+    if is_deep_tutor_intent(raw) or "?" in raw:
+        return True
+    norm = expand_vietnamese_synonyms(strip_vietnamese_accents(raw))
+    return bool(
+        re.search(
+            r"\b(?:tai sao|vi sao|la gi|nhu the nao|lam sao|cach nao|co nen|nen chon|uu nhuoc diem|uu diem|nhuoc diem|nguyen ly|hoat dong|ung dung|khac gi|khac nhau|giai thich|phan tich|tom tat|de xuat|tu van|huong dan|so sanh|phan biet|vi du ve|how|why|what is|explain|compare|difference|design|architecture)\b",
+            norm,
+        )
+    )
 
 
 def normalize_intent_signature(query: str) -> str:
@@ -82,11 +125,13 @@ def normalize_intent_signature(query: str) -> str:
     if re.search(r"\b(?:dem tu|so tu|dem ky tu|bao nhieu tu|bao nhieu ky tu)\b", norm):
         return "dem_tu_va_ky_tu"
 
+    has_explicit_book_ref = bool(_BOOK_EXPLICIT_REF_RE.search(norm))
     is_study_plan_or_code = bool(
         re.search(
-            r"\b(?:ke hoach on tap|len ke hoach|lo trinh hoc|de cuong on tap|viet code|doan code|viet ham|lap trinh|tao script)\b",
+            r"\b(?:ke hoach on tap|len ke hoach|lo trinh hoc|de cuong on tap|viet code|doan code|viet ham|tao script)\b",
             norm,
         )
+        or (not has_explicit_book_ref and bool(re.search(r"\blap trinh\b", norm)))
         or (
             re.search(r"\b(?:on tap|ke hoach)\b", norm)
             and re.search(r"\b(?:thi|cuoi ky|giua ky|ngay)\b", norm)
@@ -98,14 +143,15 @@ def normalize_intent_signature(query: str) -> str:
         and (
             re.search(
                 r"\b(?:trong sach|tai lieu|giao trinh|tra cuu sach|theo sach|quyen sach|cuon sach|sach noi gi|sach noi sao|sach viet gi|tai lieu noi gi|doc sach|kho sach|sach do|quyen do|cuon do|noi dung sach|noi dung cua sach)\b"
+                r"|\b(?:trong|theo|cua)\s+(?:quyen|cuon|file)\b|\.[pP][dD][fF]\b"
                 r"|\b(?:chuong|chapter)\s+\d{1,2}\b"
                 r"|\b(?:muc|phan|section)\s*\d{1,2}\.\d{1,2}(?:\.\d{1,2})?\b"
                 r"|\b(?:chi tiet|noi dung|giai thich|tom tat|doc|xem)\s+(?:ve\s+)?(?:muc\s+|phan\s+)?\d{1,2}\.\d{1,2}(?:\.\d{1,2})?\b",
                 norm,
             )
             or (
-                re.search(r"\b(?:giai thich|tom tat|tim|hoi|dinh nghia|khai niem|noi sao|noi ve|noi dung|so sanh|phan biet)\b", norm)
-                and re.search(r"\b(?:trong sach|tai lieu|giao trinh|sach|chuong|chapter|muc)\b", norm)
+                re.search(r"\b(?:giai thich|tom tat|tim|hoi|dinh nghia|khai niem|noi sao|noi ve|noi dung|so sanh|phan biet|co chuong|co muc|co gi)\b", norm)
+                and re.search(r"\b(?:trong sach|tai lieu|giao trinh|sach|quyen|cuon|file|chuong|chapter|muc)\b", norm)
             )
             or (
                 re.search(
@@ -259,7 +305,8 @@ def load_registered_tools() -> List[ConsolidatedTool]:
             safe_path = safe_resolve_path(registry_dir, name)
             payload = json.loads(safe_path.read_text(encoding="utf-8"))
             tools.append(ConsolidatedTool.model_validate(payload))
-        except Exception:
+        except Exception as exc:
+            log_event(_LOGGER, logging.WARNING, "tool_registry_load_skipped", file=name, error=exc)
             continue
     _TOOL_REGISTRY_CACHE["signature"] = sig
     _TOOL_REGISTRY_CACHE["tools"] = tools
@@ -321,6 +368,11 @@ class _PureTfidfIndex:
         self._doc_vectors: List[Dict[str, float]] = [
             self._to_l2_vector(counts) for counts in doc_tf
         ]
+        postings: Dict[str, List[Tuple[int, float]]] = {}
+        for doc_idx, vec in enumerate(self._doc_vectors):
+            for term, weight in vec.items():
+                postings.setdefault(term, []).append((doc_idx, weight))
+        self._postings: Dict[str, List[Tuple[int, float]]] = postings
 
     def _to_l2_vector(self, counts: Counter) -> Dict[str, float]:
         vec: Dict[str, float] = {}
@@ -339,13 +391,20 @@ class _PureTfidfIndex:
         return vec
 
     def score(self, query: str) -> List[float]:
-        q_vec = self._to_l2_vector(Counter(self._tokenizer(query)))
+        return self.score_counts(Counter(self._tokenizer(query)))
+
+    def score_counts(self, q_counts: Counter) -> List[float]:
+        q_vec = self._to_l2_vector(q_counts)
+        scores = [0.0] * len(self._doc_vectors)
         if not q_vec:
-            return [0.0] * len(self._doc_vectors)
-        return [
-            sum(q_weight * doc_vec.get(term, 0.0) for term, q_weight in q_vec.items())
-            for doc_vec in self._doc_vectors
-        ]
+            return scores
+        postings = self._postings
+        for term, q_weight in q_vec.items():
+            plist = postings.get(term)
+            if plist is not None:
+                for doc_idx, d_weight in plist:
+                    scores[doc_idx] += q_weight * d_weight
+        return scores
 
 
 def retrieve_top_k_tools(
@@ -395,13 +454,15 @@ def retrieve_top_k_tools(
 
     expanded_norm = expand_vietnamese_synonyms(strip_vietnamese_accents(query))
     query_doc = f"{query} {expanded_norm}"
-    word_scores = _VECTOR_INDEX_CACHE["word_vec"].score(query_doc)
-    char_scores = _VECTOR_INDEX_CACHE["char_vec"].score(query_doc)
+    w_counts = Counter(_tokenize_word_ngrams(query_doc))
+    c_counts = Counter(_tokenize_char_wb_ngrams(query_doc))
+    word_scores = _VECTOR_INDEX_CACHE["word_vec"].score_counts(w_counts)
+    char_scores = _VECTOR_INDEX_CACHE["char_vec"].score_counts(c_counts)
     combined_scores = [0.55 * w + 0.45 * c for w, c in zip(word_scores, char_scores)]
 
     if _VECTOR_INDEX_CACHE.get("utt_word_vec") is not None:
-        u_w = _VECTOR_INDEX_CACHE["utt_word_vec"].score(query_doc)
-        u_c = _VECTOR_INDEX_CACHE["utt_char_vec"].score(query_doc)
+        u_w = _VECTOR_INDEX_CACHE["utt_word_vec"].score_counts(w_counts)
+        u_c = _VECTOR_INDEX_CACHE["utt_char_vec"].score_counts(c_counts)
         for tool_idx, w_s, c_s in zip(_VECTOR_INDEX_CACHE["utt_tool_indices"], u_w, u_c):
             u_score = 0.55 * w_s + 0.45 * c_s
             if u_score > combined_scores[tool_idx]:
@@ -415,13 +476,103 @@ def retrieve_top_k_tools(
     return ranked[:top_k]
 
 
+_NUMERIC_CALC_TOOLS = frozenset(
+    {
+        "tinh_thue_vat_va_chiet_khau",
+        "tinh_lai_suat_tiet_kiem",
+        "tinh_chi_so_bmi",
+        "tinh_tien_dien_sinh_hoat",
+        "quy_doi_ngoai_te",
+        "thong_ke_day_so",
+        "tinh_thue_thu_nhap_ca_nhan",
+        "tinh_lai_kep_dau_tu",
+        "tinh_khoan_vay_tra_gop",
+        "chuyen_doi_nhiet_do",
+        "tinh_cuoc_van_chuyen",
+        "tinh_tien_nuoc_sinh_hoat",
+    }
+)
+
+_CALC_ACTION_VERB_RE = re.compile(
+    r"\b(?:tinh|het bao nhieu|bao nhieu tien|bang bao nhieu|ra bao nhieu|quy doi|chuyen doi|doi gium|doi sang|tinh giup|tinh ho|tinh gium|tinh dum)\b"
+)
+
+
+def _is_conceptual_tool_question(query: str) -> bool:
+    """Detect conceptual/advisory/explanatory questions ('là gì', 'tại sao', 'nguyên lý', 'có nguy hiểm không')."""
+    norm = expand_vietnamese_synonyms(strip_vietnamese_accents(query))
+    return bool(
+        re.search(
+            r"\b(?:la gi|tai sao|vi sao|nguyen ly|hoat dong nhu the nao|hoat dong the nao|co nguy hiem|tac hai|y nghia|co nen|nen chon|uu nhuoc diem|khac gi|khac nhau|ai phai dong|quy dinh nhu the nao)\b",
+            norm,
+        )
+    )
+
+
+def _query_has_required_tool_inputs(tool_name: str, query: str) -> bool:
+    """
+    Pre-execution feasibility check: ensure the query actually supplies minimum required
+    inputs/cues for `tool_name`, preventing calculators/calendar/book tools from hijacking
+    conceptual or open-world questions.
+    """
+    raw = str(query or "")
+    norm = expand_vietnamese_synonyms(strip_vietnamese_accents(raw))
+    if tool_name == "thong_ke_day_so":
+        return len(re.findall(r"\d+(?:[.,]\d+)?", raw)) >= 2
+    if tool_name == "tinh_khoang_cach_ngay":
+        return (
+            len(re.findall(r"\d{4}-\d{2}-\d{2}", raw)) >= 2
+            or len(re.findall(r"\d{1,2}/\d{1,2}/\d{4}", raw)) >= 2
+        )
+    if tool_name in _NUMERIC_CALC_TOOLS:
+        return bool(re.search(r"\d", raw))
+    if tool_name == "trich_xuat_email_va_url":
+        return any(ch in raw.lower() for ch in ("@", "http", "www.", ":", '"', "'"))
+    if tool_name in {"chuan_hoa_slug_url", "dem_tu_va_ky_tu"}:
+        if _is_conceptual_tool_question(raw) and not any(ch in raw for ch in (":", '"', "'")):
+            return False
+        return True
+    if tool_name == "vn_calendar_tool":
+        if "ban ngay" in norm and not re.search(
+            r"\b(?:hom nay|ngay mai|ngay kia|hom qua|may gio|thu may|ngay bao nhieu|ram thang|mung|tet|am lich|duong lich|\d{1,2}/\d{1,2}|\d{4}-\d{2}-\d{2})\b",
+            norm,
+        ):
+            return False
+        if _is_conceptual_tool_question(raw) and not re.search(
+            r"\b(?:hom nay|ngay mai|ngay kia|hom qua|may gio|thu may|ngay bao nhieu|ngay may|ram thang|mung|tet|quy doi|doi ngay|\d{1,2}/\d{1,2}|\d{4}-\d{2}-\d{2})\b",
+            norm,
+        ):
+            return False
+        return True
+    if tool_name == "book_qa_tool":
+        if re.search(r"\b(?:tieu thuyet|truyen tranh|truyen cuoi|moi mua)\b|\b(?:mua|ban|tang)\b.*\bsach\b", norm):
+            return False
+        if normalize_intent_signature(raw) == "book_qa_tool":
+            return True
+        return bool(
+            re.search(
+                r"\b(?:sach|tai lieu|giao trinh|quyen|cuon|file|chuong|chapter|trang|muc \d|section \d|hoc may|machine learning|overfitting|entropy|pandas|knn|svm|backpropagation|gradient|kmeans)\b"
+                r"|\.(?:pdf|docx|md|txt|epub)\b",
+                norm,
+            )
+        )
+    if tool_name == "class_schedule_tool":
+        if _is_conceptual_tool_question(raw) and not re.search(
+            r"\b(?:lich|tkb|thoi khoa bieu|phong|tiet|ca |giang duong|giang vien|thay|co|day|meet|online|hoc|mon|thu [2-7]|chu nhat|tuan)\b",
+            norm,
+        ):
+            return False
+        return True
+    return True
+
+
 def _verify_candidate_deterministic(
     query: str,
     top_candidates: List[Tuple[ConsolidatedTool, float]],
 ) -> Optional[ConsolidatedTool]:
     """
     Deterministic Stage-2 verifier when Ollama is disabled/offline.
-    Prevents misrouting unknown queries to unrelated tools while catching paraphrased queries.
+    Prevents misrouting unknown/conceptual queries to unrelated tools while catching paraphrased queries.
     """
     if not top_candidates:
         return None
@@ -430,23 +581,37 @@ def _verify_candidate_deterministic(
     query_tokens = set(re.findall(r"[a-z0-9]+", norm_query))
     canonical_intent = normalize_intent_signature(query)
 
-    is_casual_book_chatter = bool(
-        re.search(r"\b(?:tieu thuyet|truyen tranh|truyen cuoi|moi mua)\b|\b(?:mua|ban|tang)\b.*\bsach\b", norm_query)
-    )
+    feasible = [(t, s) for t, s in top_candidates if _query_has_required_tool_inputs(t.tool_name, query)]
+    if not feasible:
+        return None
 
-    for tool, score in top_candidates:
-        if tool.tool_name == "book_qa_tool" and is_casual_book_chatter:
-            continue
+    for tool, score in feasible:
         if tool.intent_signature == canonical_intent and score >= 0.08:
+            if (
+                tool.tool_name in _NUMERIC_CALC_TOOLS
+                and _is_conceptual_tool_question(query)
+                and not _CALC_ACTION_VERB_RE.search(norm_query)
+            ):
+                continue
             return tool
 
-    best_tool, best_score = top_candidates[0]
-    if best_tool.tool_name == "book_qa_tool" and is_casual_book_chatter:
-        return None
+    best_tool, best_score = feasible[0]
     if (
         best_tool.tool_name in {"class_schedule_tool", "book_qa_tool"}
         and canonical_intent != best_tool.intent_signature
-        and is_deep_tutor_intent(query)
+        and (is_deep_tutor_intent(query) or canonical_intent == "book_qa_tool")
+    ):
+        return None
+    if (
+        best_tool.tool_name == "book_qa_tool"
+        and canonical_intent != "book_qa_tool"
+        and is_new_thinking_question(query)
+    ):
+        return None
+    if (
+        best_tool.tool_name in _NUMERIC_CALC_TOOLS
+        and _is_conceptual_tool_question(query)
+        and not _CALC_ACTION_VERB_RE.search(norm_query)
     ):
         return None
     if best_score < 0.22:
@@ -454,7 +619,10 @@ def _verify_candidate_deterministic(
 
     hints = _VN_DOMAIN_HINT_TOKENS.get(best_tool.intent_signature)
     if hints:
-        overlap = len(query_tokens & hints)
+        effective_hints = set(hints)
+        if best_tool.intent_signature == "book_qa_tool" and "lieu" not in query_tokens:
+            effective_hints.discard("tai")
+        overlap = len(query_tokens & effective_hints)
         if overlap >= 2 or (overlap >= 1 and best_score >= 0.28):
             return best_tool
         return None
@@ -471,8 +639,8 @@ def _high_confidence_system1_match(
 ) -> Optional[ConsolidatedTool]:
     """
     System-1 Fast Reflex gate: returns a tool immediately (< 1ms) only when
-    intent signature + semantic score or strong domain overlap unambiguously
-    identify the target tool.
+    intent signature + semantic score + required inputs unambiguously identify the target tool.
+    Conceptual/advisory queries on calculators are deferred to Tier-2 LLM Router.
     """
     if not top_candidates:
         return None
@@ -480,18 +648,30 @@ def _high_confidence_system1_match(
     norm_query = expand_vietnamese_synonyms(strip_vietnamese_accents(query))
     query_tokens = set(re.findall(r"[a-z0-9]+", norm_query))
     canonical_intent = normalize_intent_signature(query)
+    is_conceptual = _is_conceptual_tool_question(query)
+    has_calc_verb = bool(_CALC_ACTION_VERB_RE.search(norm_query))
 
     for tool, score in top_candidates:
+        if not _query_has_required_tool_inputs(tool.tool_name, query):
+            continue
         if tool.intent_signature == canonical_intent:
-            if canonical_intent == "book_qa_tool" and not re.search(
-                r"\b(?:tieu thuyet|truyen tranh|truyen cuoi|moi mua)\b|\b(?:mua|ban|tang)\b.*\bsach\b",
-                norm_query,
-            ):
+            if tool.tool_name in _NUMERIC_CALC_TOOLS and is_conceptual and not has_calc_verb:
+                return None
+            if canonical_intent == "book_qa_tool":
                 return tool
             if score >= 0.15:
                 return tool
 
+    if canonical_intent == "book_qa_tool" and _query_has_required_tool_inputs("book_qa_tool", query):
+        book_tool = find_matching_tool("book_qa_tool")
+        if book_tool is not None and book_tool.security_verified:
+            return book_tool
+
     best_tool, best_score = top_candidates[0]
+    if not _query_has_required_tool_inputs(best_tool.tool_name, query):
+        return None
+    if best_tool.tool_name in _NUMERIC_CALC_TOOLS and is_conceptual and not has_calc_verb:
+        return None
     hints = _VN_DOMAIN_HINT_TOKENS.get(best_tool.intent_signature)
     if hints and best_score >= 0.42 and len(query_tokens & hints) >= 2:
         if (
@@ -511,38 +691,41 @@ def verify_and_select_tool(
     llm_verify_fn: Optional[Callable[[List[Dict[str, str]]], Optional[str]]] = None,
 ) -> Optional[ConsolidatedTool]:
     """
-    Stage 2 — Two-tier Verification (System-1 Fast Reflex + LLM Verification).
-    Returns None if no tool truly fits (routing to Deep Tutor or ReAct reasoning).
+    Stage 2 — Three-Tier Hybrid Router:
+      1. Fast System-1 Reflex (< 1ms, 0 LLM) for unambiguous concrete queries with valid inputs.
+      2. Real LLM Router Gatekeeper (`tos-v2`, temp=0.0) for ambiguous/borderline candidates
+         to decide TOOL execution vs LLM thinking/response.
+      3. Deterministic fallback when Ollama is offline/disabled.
     """
     from app.wake.tutor_synthesis import _invoke_ollama_chat
 
-    if not top_candidates:
+    if not top_candidates or _is_casual_chatter_ood(query):
         return None
 
-    if top_candidates[0][1] < 0.12:
-        if normalize_intent_signature(query) == "book_qa_tool":
-            norm_q_floor = expand_vietnamese_synonyms(strip_vietnamese_accents(query))
-            if not re.search(r"\b(?:tieu thuyet|truyen tranh|truyen cuoi|moi mua)\b|\b(?:mua|ban|tang)\b.*\bsach\b", norm_q_floor):
-                book_tool = find_matching_tool("book_qa_tool")
-                if book_tool is not None and book_tool.security_verified:
-                    return book_tool
+    feasible_candidates = [
+        (t, s) for t, s in top_candidates if _query_has_required_tool_inputs(t.tool_name, query)
+    ]
+    if not feasible_candidates:
+        return None
+
+    if feasible_candidates[0][1] < 0.12:
+        if normalize_intent_signature(query) == "book_qa_tool" and _query_has_required_tool_inputs("book_qa_tool", query):
+            book_tool = find_matching_tool("book_qa_tool")
+            if book_tool is not None and book_tool.security_verified:
+                return book_tool
         return None
 
     if llm_verify_fn is None:
-        fast_match = _high_confidence_system1_match(query, top_candidates)
+        fast_match = _high_confidence_system1_match(query, feasible_candidates)
         if fast_match is not None:
             return fast_match
-        canonical_intent = normalize_intent_signature(query)
-        has_custom_candidate = any(t.intent_signature not in _VN_DOMAIN_HINT_TOKENS for t, _ in top_candidates)
-        if (
-            not has_custom_candidate
-            and canonical_intent not in _VN_DOMAIN_HINT_TOKENS
-            and not _is_computational_task_query(canonical_intent, query)
-        ):
-            return _verify_candidate_deterministic(query, top_candidates)
+        if is_deep_tutor_intent(query):
+            return None
 
-    candidate_map = {t.tool_name: t for t, _ in top_candidates}
-    if llm_verify_fn is not None or os.getenv("TOS_DISABLE_OLLAMA", "0") != "1":
+    candidate_map = {t.tool_name: t for t, _ in feasible_candidates}
+    if llm_verify_fn is not None or (
+        os.getenv("TOS_DISABLE_OLLAMA", "0") != "1" and feasible_candidates[0][1] >= 0.14
+    ):
         candidates_summary = [
             {
                 "tool_name": t.tool_name,
@@ -550,18 +733,20 @@ def verify_and_select_tool(
                 "parameters_schema": t.parameters_schema,
                 "similarity": round(score, 4),
             }
-            for t, score in top_candidates
+            for t, score in feasible_candidates
         ]
         messages = [
             {
                 "role": "system",
                 "content": (
                     "Ban la Bo Dinh Tuyen (Router) cua he thong TOS. "
-                    "Kiem tra xem trong danh sach Top-3 cong cu duoi day co cong cu nao "
-                    "giai quyet TRON VEN yeu cau cua nguoi dung khong. "
-                    "Neu khong co cong cu nao thuc su phu hop (vi du cau hoi kien thuc chung, tho ca, chao hoi, ke hoach on tap, viet code), "
-                    'tra ve {"matched": false, "tool_name": null}. '
-                    'Chi tra ve DUY NHAT mot doi tuong JSON: {"matched": true/false, "tool_name": "..."}.'
+                    "Nhiem vu: Phan loai chinh xac xem yeu cau cua nguoi dung nen GOI CONG CU (route='tool') "
+                    "hay DE LLM TU TRA LOI (route='llm').\n"
+                    "Quy tac:\n"
+                    "- Chon route='tool' (matched=true) CHI KHI nguoi dung muon tinh toan/tra cuu cu the VA da cung cap du du lieu dau vao cho mot cong cu trong Top-3.\n"
+                    "- Chon route='llm' (matched=false, tool_name=null) KHI la cau hoi khai niem ('la gi'), giai thich ('tai sao', 'nguyen ly'), "
+                    "tu van ('co nen', 'nguy hiem khong'), hoi dap kien thuc chung, viet code, hoac thieu tham so dau vao.\n"
+                    'Chi tra ve DUY NHAT mot doi tuong JSON: {"route": "tool"|"llm", "matched": true|false, "tool_name": "..."|null}.'
                 ),
             },
             {
@@ -586,15 +771,19 @@ def verify_and_select_tool(
             if match:
                 try:
                     parsed = json.loads(match.group(0))
-                    if parsed.get("matched") is False:
+                    route_val = str(parsed.get("route") or "").strip().lower()
+                    if route_val == "llm" or parsed.get("matched") is False:
                         return None
                     chosen = str(parsed.get("tool_name") or "").strip()
-                    if parsed.get("matched") is True and chosen in candidate_map:
-                        return candidate_map[chosen]
-                except Exception:
-                    pass
+                    if (parsed.get("matched") is True or route_val == "tool") and chosen in candidate_map:
+                        cand = candidate_map[chosen]
+                        if _query_has_required_tool_inputs(cand.tool_name, query):
+                            return cand
+                        return None
+                except Exception as exc:
+                    log_event(_LOGGER, logging.WARNING, "router_llm_gate_parse_failed", error=exc)
 
-    return _verify_candidate_deterministic(query, top_candidates)
+    return _verify_candidate_deterministic(query, feasible_candidates)
 
 
 def route_query_two_stage(
@@ -613,9 +802,11 @@ def _is_computational_task_query(intent_signature: str, query: str) -> bool:
     if is_deep_tutor_intent(query):
         return False
     calc_intents = set(_VN_DOMAIN_HINT_TOKENS.keys()) - {"vn_calendar_tool", "class_schedule_tool", "book_qa_tool"}
+    norm = expand_vietnamese_synonyms(strip_vietnamese_accents(query))
     if intent_signature in calc_intents:
-        return True
-    norm = strip_vietnamese_accents(query)
+        if _is_conceptual_tool_question(query) and not _CALC_ACTION_VERB_RE.search(norm):
+            return False
+        return _query_has_required_tool_inputs(intent_signature, query)
     has_task_verb = bool(
         re.search(r"\b(?:tinh|quy doi|chuyen doi|thong ke|dem|trich xuat|chuan hoa|phan tich)\b", norm)
     )

@@ -37,6 +37,10 @@ class AskResponse(BaseModel):
     """Response payload returned by POST /api/v1/ask."""
 
     reply: str = Field(..., description="Final response text returned to the user.")
+    thinking: Optional[str] = Field(
+        default=None,
+        description="Quá trình suy nghĩ từng bước trước khi trả lời (câu hỏi mới / Deep Tutor / ReAct).",
+    )
     mode: Literal["consolidated_tool", "react_reasoning"] = Field(
         ...,
         description="Execution path: 1-step consolidated tool or multi-step ReAct reasoning.",

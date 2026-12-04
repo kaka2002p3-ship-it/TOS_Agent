@@ -8,16 +8,20 @@ Proactive Daily Briefing & Notification Helpers (Stage C):
 
 from __future__ import annotations
 
+import logging
 import os
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
 import httpx
 
+from app.logging_utils import get_logger, log_event
 from app.session_store import list_long_term_memories
 from app.sleep_engine import execute_in_sandbox, load_schedule_data
 from app.wake.config import strip_vietnamese_accents
 from app.wake.router import find_matching_tool
+
+_LOGGER = get_logger("proactive")
 
 
 _VN_TZ = timezone(timedelta(hours=7))
@@ -37,8 +41,8 @@ def _resolve_lunar_summary(ref_date_iso: str, day_offset: int) -> str:
             )
             if isinstance(res, dict) and res.get("summary"):
                 return str(res["summary"])
-        except Exception:
-            pass
+        except Exception as exc:
+            log_event(_LOGGER, logging.WARNING, "briefing_lunar_tool_fallback", ref_date=ref_date_iso, error=exc)
     dt = datetime.strptime(ref_date_iso, "%Y-%m-%d").date() + timedelta(days=day_offset)
     wd = _WEEKDAY_VN[dt.weekday()]
     return f"{wd}, ngày {dt.strftime('%d/%m/%Y')} Dương lịch"

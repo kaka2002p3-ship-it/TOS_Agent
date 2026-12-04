@@ -1,8 +1,8 @@
 """
 Hybrid Retrieval Engine for TOS Book RAG (BM25 FTS5 + Neural Ollama Embeddings + Dense RRF):
   - Fast offline TF-IDF Dual-Granularity Matrix (word 1-2 grams + char_wb 3-4 grams)
-    using scikit-learn sparse CSR matrices cached both in RAM and on disk (.hybrid_cache.pkl)
-    to eliminate cold-start rebuild overhead.
+    using scikit-learn sparse CSR matrices cached both in RAM and on disk as safe
+    `.hybrid_cache.npz` + `.hybrid_cache.json` (zero pickle deserialization risk).
   - Real neural dense embeddings via local Ollama (`TOS_EMBED_MODEL`, e.g. `nomic-embed-text`),
     pre-computed into SQLite `chunk_embeddings` during indexing and loaded as a contiguous
     L2-normalized float32 matrix inside the hybrid index cache (< 1 ms per query).
@@ -12,19 +12,104 @@ Hybrid Retrieval Engine for TOS Book RAG (BM25 FTS5 + Neural Ollama Embeddings +
 
 from __future__ import annotations
 
+import json
+import logging
+import math
 import os
-import pickle
 import re
 import sqlite3
 import struct
 import unicodedata
+from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import httpx
 import numpy as np
+from scipy.sparse import csr_matrix
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.preprocessing import normalize as sklearn_l2_normalize
+
+from app.logging_utils import get_logger, log_event
+
+_LOGGER = get_logger("book_hybrid")
+
+_WORD_TOKEN_RE = re.compile(r"(?u)\b[a-z0-9]{2,}\b")
+_MULTI_SPACE_RE = re.compile(r"\s\s+")
+
+
+class _SerializedTfidfQueryEncoder:
+    """
+    Safe, pickle-free query-time TF-IDF encoder reconstructed from JSON + NumPy `.npz` arrays.
+    Matches scikit-learn `TfidfVectorizer(sublinear_tf=True, norm="l2")` for word/char_wb n-grams.
+    """
+
+    def __init__(
+        self,
+        vocabulary: Dict[str, int],
+        idf: np.ndarray,
+        analyzer: str,
+        ngram_range: Tuple[int, int],
+    ) -> None:
+        self.vocabulary_ = vocabulary
+        self.idf_ = np.asarray(idf, dtype=np.float32)
+        self.analyzer = analyzer
+        self.ngram_range = ngram_range
+
+    def _extract_terms(self, text: str) -> List[str]:
+        doc = str(text or "").lower()
+        min_n, max_n = self.ngram_range
+        if self.analyzer == "word":
+            tokens = _WORD_TOKEN_RE.findall(doc)
+            if min_n == 1 and max_n == 1:
+                return tokens
+            terms = list(tokens) if min_n == 1 else []
+            for n in range(max(2, min_n), max_n + 1):
+                for i in range(len(tokens) - n + 1):
+                    terms.append(" ".join(tokens[i : i + n]))
+            return terms
+
+        cleaned = _MULTI_SPACE_RE.sub(" ", doc)
+        terms = []
+        for word in cleaned.split():
+            padded = f" {word} "
+            w_len = len(padded)
+            for n in range(min_n, min(max_n, w_len) + 1):
+                for i in range(w_len - n + 1):
+                    terms.append(padded[i : i + n])
+        return terms
+
+    def transform(self, raw_documents: Sequence[str]) -> csr_matrix:
+        indptr: List[int] = [0]
+        indices: List[int] = []
+        data: List[float] = []
+        n_features = int(len(self.idf_))
+
+        for doc in raw_documents:
+            counts: Counter[int] = Counter()
+            for term in self._extract_terms(doc):
+                idx = self.vocabulary_.get(term)
+                if idx is not None:
+                    counts[idx] += 1
+            if counts:
+                row_pairs: List[Tuple[int, float]] = []
+                sq_sum = 0.0
+                for idx, tf in counts.items():
+                    val = (1.0 + math.log(tf)) * float(self.idf_[idx])
+                    row_pairs.append((idx, val))
+                    sq_sum += val * val
+                inv_norm = 1.0 / math.sqrt(sq_sum) if sq_sum > 0.0 else 1.0
+                row_pairs.sort(key=lambda item: item[0])
+                for idx, val in row_pairs:
+                    indices.append(idx)
+                    data.append(val * inv_norm)
+            indptr.append(len(indices))
+
+        return csr_matrix(
+            (np.asarray(data, dtype=np.float32), np.asarray(indices, dtype=np.int32), np.asarray(indptr, dtype=np.int32)),
+            shape=(len(raw_documents), n_features),
+            dtype=np.float32,
+        )
 
 _HYBRID_INDEX_CACHE: Dict[str, Any] = {
     "signature": None,
@@ -50,12 +135,17 @@ def _strip_accents_local(text: str) -> str:
 
 
 def get_hybrid_cache_path(db_key: str) -> Path:
-    """Return sibling disk cache file path for a given books_index.db path."""
-    return Path(db_key).with_suffix(".hybrid_cache.pkl")
+    """Return sibling disk `.npz` cache file path for a given books_index.db path."""
+    return Path(db_key).with_suffix(".hybrid_cache.npz")
+
+
+def get_hybrid_meta_path(db_key: str) -> Path:
+    """Return sibling JSON metadata cache path for a given books_index.db path."""
+    return Path(db_key).with_suffix(".hybrid_cache.json")
 
 
 def invalidate_hybrid_cache(db_key: Optional[str] = None) -> None:
-    """Reset in-memory hybrid index cache and optionally delete the on-disk cache file."""
+    """Reset in-memory hybrid index cache and optionally delete the on-disk cache files."""
     _HYBRID_INDEX_CACHE.update(
         {
             "signature": None,
@@ -73,10 +163,15 @@ def invalidate_hybrid_cache(db_key: Optional[str] = None) -> None:
     )
     _QUERY_EMB_CACHE.clear()
     if db_key:
-        try:
-            get_hybrid_cache_path(db_key).unlink(missing_ok=True)
-        except OSError:
-            pass
+        for candidate in (
+            get_hybrid_cache_path(db_key),
+            get_hybrid_meta_path(db_key),
+            Path(db_key).with_suffix(".hybrid_cache.pkl"),
+        ):
+            try:
+                candidate.unlink(missing_ok=True)
+            except OSError:
+                pass
 
 
 def ensure_embeddings_table(conn: sqlite3.Connection) -> None:
@@ -139,25 +234,29 @@ def fetch_ollama_embedding(
 
     vec: Optional[np.ndarray] = None
     try:
-        with httpx.Client(timeout=timeout) as client:
-            resp = client.post(
-                f"{native_base}/api/embed",
-                json={"model": embed_model, "input": prompt, "keep_alive": "30m"},
-            )
-            if resp.status_code == 200:
-                embs = resp.json().get("embeddings")
-                if isinstance(embs, list) and embs and isinstance(embs[0], list):
-                    vec = np.asarray(embs[0], dtype=np.float32)
-            elif resp.status_code == 404:
-                resp2 = client.post(
-                    f"{native_base}/api/embeddings",
-                    json={"model": embed_model, "prompt": prompt, "keep_alive": "30m"},
+        from app.core.scheduler import PRIORITY_USER_CHAT, get_ollama_scheduler
+
+        with get_ollama_scheduler().acquire_sync(priority=PRIORITY_USER_CHAT, label=f"embed:{embed_model}"):
+            with httpx.Client(timeout=timeout) as client:
+                resp = client.post(
+                    f"{native_base}/api/embed",
+                    json={"model": embed_model, "input": prompt, "keep_alive": "30m"},
                 )
-                if resp2.status_code == 200:
-                    emb = resp2.json().get("embedding")
-                    if isinstance(emb, list) and emb:
-                        vec = np.asarray(emb, dtype=np.float32)
-    except Exception:
+                if resp.status_code == 200:
+                    embs = resp.json().get("embeddings")
+                    if isinstance(embs, list) and embs and isinstance(embs[0], list):
+                        vec = np.asarray(embs[0], dtype=np.float32)
+                elif resp.status_code == 404:
+                    resp2 = client.post(
+                        f"{native_base}/api/embeddings",
+                        json={"model": embed_model, "prompt": prompt, "keep_alive": "30m"},
+                    )
+                    if resp2.status_code == 200:
+                        emb = resp2.json().get("embedding")
+                        if isinstance(emb, list) and emb:
+                            vec = np.asarray(emb, dtype=np.float32)
+    except Exception as exc:
+        log_event(_LOGGER, logging.WARNING, "ollama_embed_query_failed", error=exc)
         return None
 
     if vec is None or vec.size == 0:
@@ -186,37 +285,41 @@ def fetch_ollama_embeddings_batch(
     formatted = [_format_embed_text(t, embed_model, is_query=False) for t in texts]
 
     try:
-        with httpx.Client(timeout=timeout) as client:
-            resp = client.post(
-                f"{native_base}/api/embed",
-                json={"model": embed_model, "input": formatted, "keep_alive": "30m"},
-            )
-            if resp.status_code == 200:
-                raw_embs = resp.json().get("embeddings")
-                if isinstance(raw_embs, list) and len(raw_embs) == len(formatted):
-                    out: List[np.ndarray] = []
-                    for row in raw_embs:
-                        arr = np.asarray(row, dtype=np.float32)
+        from app.core.scheduler import PRIORITY_SUBAGENT, get_ollama_scheduler
+
+        with get_ollama_scheduler().acquire_sync(priority=PRIORITY_SUBAGENT, label=f"embed_batch:{embed_model}"):
+            with httpx.Client(timeout=timeout) as client:
+                resp = client.post(
+                    f"{native_base}/api/embed",
+                    json={"model": embed_model, "input": formatted, "keep_alive": "30m"},
+                )
+                if resp.status_code == 200:
+                    raw_embs = resp.json().get("embeddings")
+                    if isinstance(raw_embs, list) and len(raw_embs) == len(formatted):
+                        out: List[np.ndarray] = []
+                        for row in raw_embs:
+                            arr = np.asarray(row, dtype=np.float32)
+                            norm = float(np.linalg.norm(arr))
+                            out.append((arr / norm) if norm > 0.0 else arr)
+                        return out
+                elif resp.status_code == 404:
+                    out_fb: List[np.ndarray] = []
+                    for item in formatted:
+                        r2 = client.post(
+                            f"{native_base}/api/embeddings",
+                            json={"model": embed_model, "prompt": item, "keep_alive": "30m"},
+                        )
+                        if r2.status_code != 200:
+                            return None
+                        emb = r2.json().get("embedding")
+                        if not isinstance(emb, list) or not emb:
+                            return None
+                        arr = np.asarray(emb, dtype=np.float32)
                         norm = float(np.linalg.norm(arr))
-                        out.append((arr / norm) if norm > 0.0 else arr)
-                    return out
-            elif resp.status_code == 404:
-                out_fb: List[np.ndarray] = []
-                for item in formatted:
-                    r2 = client.post(
-                        f"{native_base}/api/embeddings",
-                        json={"model": embed_model, "prompt": item, "keep_alive": "30m"},
-                    )
-                    if r2.status_code != 200:
-                        return None
-                    emb = r2.json().get("embedding")
-                    if not isinstance(emb, list) or not emb:
-                        return None
-                    arr = np.asarray(emb, dtype=np.float32)
-                    norm = float(np.linalg.norm(arr))
-                    out_fb.append((arr / norm) if norm > 0.0 else arr)
-                return out_fb
-    except Exception:
+                        out_fb.append((arr / norm) if norm > 0.0 else arr)
+                    return out_fb
+    except Exception as exc:
+        log_event(_LOGGER, logging.WARNING, "ollama_embed_batch_failed", error=exc)
         return None
     return None
 
@@ -354,8 +457,8 @@ def _build_emb_matrix(
 
 def _ensure_hybrid_index(conn: sqlite3.Connection, db_key: str) -> None:
     """
-    Build or reload (from RAM or sibling disk `.hybrid_cache.pkl`) the CSR dual-granularity
-    TF-IDF index plus precomputed neural embedding matrix over `book_chunks`.
+    Build or reload (from RAM or sibling disk `.hybrid_cache.npz` + `.hybrid_cache.json`)
+    the CSR dual-granularity TF-IDF index plus precomputed neural embedding matrix.
     """
     stats = conn.execute(
         "SELECT COUNT(*) AS cnt, COALESCE(MAX(chunk_id), 0) AS max_id FROM book_chunks"
@@ -380,15 +483,57 @@ def _ensure_hybrid_index(conn: sqlite3.Connection, db_key: str) -> None:
         return
 
     cache_path = get_hybrid_cache_path(db_key)
-    if total_chunks > 0 and cache_path.exists():
+    meta_path = get_hybrid_meta_path(db_key)
+    if total_chunks > 0 and cache_path.exists() and meta_path.exists():
         try:
-            with cache_path.open("rb") as fh:
-                cached = pickle.load(fh)
-            if isinstance(cached, dict) and cached.get("signature") == sig:
-                _HYBRID_INDEX_CACHE.update(cached)
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            raw_sig = meta.get("signature")
+            if isinstance(raw_sig, list) and tuple(raw_sig) == sig:
+                with np.load(cache_path, allow_pickle=False) as npz:
+                    word_mat = csr_matrix(
+                        (npz["word_data"], npz["word_indices"], npz["word_indptr"]),
+                        shape=tuple(meta["word_shape"]),
+                    )
+                    char_mat = csr_matrix(
+                        (npz["char_data"], npz["char_indices"], npz["char_indptr"]),
+                        shape=tuple(meta["char_shape"]),
+                    )
+                    word_vec = _SerializedTfidfQueryEncoder(
+                        vocabulary={str(k): int(v) for k, v in meta["word_vocab"].items()},
+                        idf=npz["word_idf"],
+                        analyzer="word",
+                        ngram_range=(1, 2),
+                    )
+                    char_vec = _SerializedTfidfQueryEncoder(
+                        vocabulary={str(k): int(v) for k, v in meta["char_vocab"].items()},
+                        idf=npz["char_idf"],
+                        analyzer="char_wb",
+                        ngram_range=(3, 4),
+                    )
+                    emb_mat = np.array(npz["emb_mat"], copy=True) if meta.get("has_emb") and "emb_mat" in npz.files else None
+                    has_emb_mask = (
+                        np.array(npz["has_emb_mask"], copy=True)
+                        if meta.get("has_emb") and "has_emb_mask" in npz.files
+                        else None
+                    )
+                _HYBRID_INDEX_CACHE.update(
+                    {
+                        "signature": sig,
+                        "chunk_ids": [int(x) for x in meta["chunk_ids"]],
+                        "file_names": [str(x) for x in meta["file_names"]],
+                        "book_titles": [str(x) for x in meta["book_titles"]],
+                        "section_norms": [str(x) for x in meta["section_norms"]],
+                        "word_vec": word_vec,
+                        "char_vec": char_vec,
+                        "word_mat": word_mat,
+                        "char_mat": char_mat,
+                        "emb_mat": emb_mat,
+                        "has_emb_mask": has_emb_mask,
+                    }
+                )
                 return
-        except Exception:
-            pass
+        except Exception as exc:
+            log_event(_LOGGER, logging.WARNING, "hybrid_cache_load_failed", path=str(cache_path), error=exc)
 
     rows = conn.execute(
         "SELECT chunk_id, file_name, book_title, section_title, norm_content FROM book_chunks ORDER BY chunk_id ASC"
@@ -459,12 +604,49 @@ def _ensure_hybrid_index(conn: sqlite3.Connection, db_key: str) -> None:
 
     try:
         cache_path.parent.mkdir(parents=True, exist_ok=True)
-        tmp_path = cache_path.with_suffix(".hybrid_cache.tmp")
-        with tmp_path.open("wb") as fh:
-            pickle.dump(state, fh, protocol=pickle.HIGHEST_PROTOCOL)
-        os.replace(tmp_path, cache_path)
-    except Exception:
-        pass
+        w_csr = word_mat.tocsr()
+        c_csr = char_mat.tocsr()
+        arrays_payload: Dict[str, Any] = {
+            "word_data": w_csr.data,
+            "word_indices": w_csr.indices,
+            "word_indptr": w_csr.indptr,
+            "word_idf": np.asarray(word_vec.idf_, dtype=np.float32),
+            "char_data": c_csr.data,
+            "char_indices": c_csr.indices,
+            "char_indptr": c_csr.indptr,
+            "char_idf": np.asarray(char_vec.idf_, dtype=np.float32),
+        }
+        has_emb = emb_mat is not None and has_emb_mask is not None
+        if has_emb:
+            arrays_payload["emb_mat"] = emb_mat
+            arrays_payload["has_emb_mask"] = has_emb_mask
+
+        tmp_npz = cache_path.with_name(cache_path.stem + ".tmp.npz")
+        with tmp_npz.open("wb") as fh:
+            np.savez(fh, **arrays_payload)
+        os.replace(tmp_npz, cache_path)
+
+        meta_payload = {
+            "signature": list(sig),
+            "chunk_ids": chunk_ids,
+            "file_names": file_names,
+            "book_titles": book_titles,
+            "section_norms": section_norms,
+            "word_shape": list(w_csr.shape),
+            "char_shape": list(c_csr.shape),
+            "word_vocab": {str(k): int(v) for k, v in word_vec.vocabulary_.items()},
+            "char_vocab": {str(k): int(v) for k, v in char_vec.vocabulary_.items()},
+            "has_emb": has_emb,
+        }
+        tmp_meta = meta_path.with_name(meta_path.stem + ".tmp.json")
+        tmp_meta.write_text(json.dumps(meta_payload, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp_meta, meta_path)
+
+        legacy_pkl = Path(db_key).with_suffix(".hybrid_cache.pkl")
+        if legacy_pkl.exists():
+            legacy_pkl.unlink(missing_ok=True)
+    except Exception as exc:
+        log_event(_LOGGER, logging.WARNING, "hybrid_cache_save_failed", path=str(cache_path), error=exc)
 
 
 def search_hybrid_chunk_ids(

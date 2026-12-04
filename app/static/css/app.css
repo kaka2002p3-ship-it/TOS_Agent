@@ -1,0 +1,253 @@
+:root {
+  color-scheme: dark;
+  --sidebar-width: 272px;
+  --drawer-width: min(19.5rem, 84dvw, 100dvw - 24px);
+  --drawer-backdrop: 0;
+}
+
+html,
+body {
+  height: 100%;
+  background: #0f1013;
+  color: #e5e7eb;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.chat-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.chat-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+}
+
+@keyframes msgIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.msg-enter {
+  animation: msgIn 0.18s ease-out forwards;
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.toast-enter {
+  animation: toastIn 0.22s ease-out forwards;
+}
+
+@keyframes bounceDot {
+
+  0%,
+  80%,
+  100% {
+    transform: scale(0.65);
+    opacity: 0.45;
+  }
+
+  40% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.dot-1 {
+  animation: bounceDot 1.2s infinite ease-in-out;
+}
+
+.dot-2 {
+  animation: bounceDot 1.2s infinite ease-in-out 0.18s;
+}
+
+.dot-3 {
+  animation: bounceDot 1.2s infinite ease-in-out 0.36s;
+}
+
+/* Hero radial glow inspired by Gemini obsidian canvas */
+.hero-ambient {
+  background:
+    radial-gradient(620px 320px at 50% 48%, rgba(37, 99, 235, 0.16), rgba(59, 130, 246, 0.05) 45%, transparent 72%);
+}
+
+/* Mobile / Narrow Viewport: Sidebar turns into Popover Navigation Drawer */
+.Drawer[popover] {
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  overflow: visible;
+  color: #e5e7eb;
+}
+
+.Drawer::backdrop {
+  background: #000;
+  opacity: calc(var(--drawer-backdrop) * 0.62);
+}
+
+.Drawer-scroller {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--drawer-width) 100%;
+  width: 100dvw;
+  overflow-x: scroll;
+  overflow-y: hidden;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+}
+
+.Drawer-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .Drawer-scroller {
+    scroll-behavior: smooth;
+  }
+}
+
+.Drawer-scroller::after {
+  content: '';
+  scroll-snap-align: end;
+  scroll-initial-target: nearest;
+}
+
+.Drawer-sheet {
+  display: flex;
+  flex-direction: column;
+  height: 100svh;
+  overflow: hidden;
+  scroll-snap-align: start;
+  background: #17181b;
+  border-right: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+@supports (animation-timeline: scroll()) {
+  .Drawer {
+    timeline-scope: --drawer-fade;
+    animation: fade-drawer-backdrop linear both;
+    animation-timeline: --drawer-fade;
+  }
+
+  .Drawer-scroller {
+    scroll-timeline: --drawer-fade x;
+  }
+
+  @property --drawer-backdrop {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+  }
+
+  @keyframes fade-drawer-backdrop {
+    0% {
+      --drawer-backdrop: 1;
+    }
+
+    100% {
+      --drawer-backdrop: 0;
+    }
+  }
+}
+
+/* Desktop (>= 1024px): Persistent Left Sidebar + Collapsible toggle */
+@media (min-width: 1024px) {
+  #historyDrawer.Drawer[popover] {
+    display: flex !important;
+    position: static;
+    inset: auto;
+    width: var(--sidebar-width);
+    height: 100dvh;
+    flex-shrink: 0;
+    overflow: hidden;
+    transition: width 0.2s ease, opacity 0.2s ease;
+  }
+
+  body.sidebar-collapsed #historyDrawer.Drawer[popover] {
+    width: 0 !important;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  body.sidebar-collapsed #historyOpenBtn {
+    display: inline-flex !important;
+  }
+
+  #historyDrawer .Drawer-scroller {
+    display: block;
+    width: var(--sidebar-width);
+    height: 100dvh;
+    overflow: hidden;
+    scroll-snap-type: none;
+  }
+
+  #historyDrawer .Drawer-scroller::after {
+    display: none;
+  }
+
+  #historyDrawer .Drawer-sheet {
+    width: var(--sidebar-width);
+    height: 100dvh;
+  }
+}
+
+/* Light-dismiss Modal Dialog for Books / Memories / Settings */
+dialog.ModalPanel {
+  margin: auto;
+  max-width: min(36rem, calc(100vw - 24px));
+  width: 100%;
+  max-height: min(82dvh, 680px);
+  background: #17181b;
+  color: #f1f5f9;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 20px;
+  padding: 0;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
+}
+
+dialog.ModalPanel.BookViewerModal {
+  max-width: min(94vw, 1140px);
+  max-height: 90dvh;
+  height: min(90dvh, 880px);
+}
+
+dialog.ModalPanel.BookViewerModal[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.ModalPanel::backdrop {
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(3px);
+}

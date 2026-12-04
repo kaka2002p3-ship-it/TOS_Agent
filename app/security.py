@@ -5,9 +5,12 @@
   Layer 3: Path Traversal Guard for safe filesystem reads/writes.
 """
 
+import hashlib
+import hmac
 import os
 import re
 import secrets
+import time
 from pathlib import Path
 from typing import Optional
 
@@ -56,14 +59,42 @@ def verify_api_key(
     return x_api_key
 
 
+def create_ephemeral_file_token(file_name: str, ttl_seconds: int = 120) -> str:
+    """Create a short-lived HMAC-SHA256 signed token scoped to a single book filename."""
+    exp = int(time.time()) + max(10, int(ttl_seconds))
+    msg = f"{file_name}|{exp}".encode("utf-8")
+    sig = hmac.new(get_expected_api_key().encode("utf-8"), msg, hashlib.sha256).hexdigest()
+    return f"{exp}.{sig}"
+
+
+def verify_ephemeral_file_token(token: Optional[str], file_name: Optional[str]) -> bool:
+    """Verify a short-lived HMAC-SHA256 file access token in constant time."""
+    if not token or not file_name or "." not in token:
+        return False
+    exp_str, sig = token.split(".", 1)
+    try:
+        exp = int(exp_str)
+    except ValueError:
+        return False
+    if exp < int(time.time()):
+        return False
+    msg = f"{file_name}|{exp}".encode("utf-8")
+    expected_sig = hmac.new(get_expected_api_key().encode("utf-8"), msg, hashlib.sha256).hexdigest()
+    return secrets.compare_digest(sig, expected_sig)
+
+
 def verify_api_key_header_or_query(
+    file_name: Optional[str] = None,
     x_api_key: Optional[str] = Header(default=None, alias="X-API-Key"),
+    file_token: Optional[str] = Query(default=None, alias="file_token"),
     api_key: Optional[str] = Query(default=None, alias="api_key"),
 ) -> str:
     """
-    Validate API key from either X-API-Key header or `api_key` query parameter
-    for inline browser Range-streaming PDF embeds (`<iframe src=...>`).
+    Validate book file access via X-API-Key header, short-lived HMAC `file_token`,
+    or backward-compatible `api_key` query parameter.
     """
+    if file_token and verify_ephemeral_file_token(file_token, file_name):
+        return file_token
     candidate = x_api_key or api_key
     expected_key = get_expected_api_key()
     if not candidate or not secrets.compare_digest(

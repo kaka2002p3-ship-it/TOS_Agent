@@ -11,19 +11,15 @@ Local Cross-Lingual Book RAG Module (Pure Python + SQLite FTS5):
 """
 
 import json
+import logging
 import os
 import re
 import sqlite3
-import unicodedata
-import xml.etree.ElementTree as ET
-import zipfile
 from datetime import datetime, timezone
-from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
-from pypdf import PdfReader
 
 from app.book_hybrid import (
     _ensure_hybrid_index,
@@ -33,135 +29,47 @@ from app.book_hybrid import (
     search_hybrid_chunk_ids,
     sync_chunk_embeddings,
 )
+from app.logging_utils import get_logger, log_event
+from app.rag.book_resolver import (
+    _GENERIC_ENGLISH_WORDS,
+    _extract_anchor_entities,
+    detect_book_filter_from_query as _resolve_detect_book_filter,
+    extract_mandatory_code_tokens,
+    resolve_target_book,
+)
+from app.rag.glossary import (
+    DEFAULT_VI_EN_GLOSSARY,
+    VI_EN_GLOSSARY,
+    invalidate_glossary_cache,
+    load_vi_en_glossary,
+)
+from app.rag.parsers import (
+    CHUNK_OVERLAP,
+    CHUNK_SIZE,
+    IGNORED_BOOK_FILES,
+    SUPPORTED_BOOK_EXTENSIONS,
+    _BOOK_QUERY_STOPWORDS,
+    _HtmlTextExtractor,
+    _VI_DIACRITICS,
+    _chunk_text,
+    _detect_language,
+    _detect_section_heading,
+    _extract_document_sections,
+    _has_vi_accents,
+    _is_boilerplate_or_toc_page,
+    _is_english_subheading,
+    _parse_docx,
+    _parse_epub,
+    _parse_pdf,
+    _parse_txt_or_md,
+    _strip_accents,
+    _unicode_content_tokens,
+    clean_pdf_text,
+)
 from app.security import safe_resolve_path
 
-try:
-    from docx import Document as DocxDocument  # type: ignore
-except Exception:
-    DocxDocument = None
-
 BASE_DIR = Path(__file__).resolve().parent.parent
-SUPPORTED_BOOK_EXTENSIONS = frozenset({".pdf", ".docx", ".txt", ".md", ".epub"})
-IGNORED_BOOK_FILES = frozenset({"readme_books.txt"})
-
-CHUNK_SIZE = 600
-CHUNK_OVERLAP = 100
-
-# Cross-lingual technical terminology glossary: (Vietnamese phrase, English phrase)
-VI_EN_GLOSSARY: List[Tuple[str, str]] = [
-    ("lan truyền ngược", "Backpropagation"),
-    ("hạ gradient", "Gradient Descent"),
-    ("giảm độ dốc", "Gradient Descent"),
-    ("tốc độ học", "Learning Rate"),
-    ("quá khớp", "Overfitting"),
-    ("chưa khớp", "Underfitting"),
-    ("điều chuẩn", "Regularization"),
-    ("mạng nơ-ron", "Neural Network"),
-    ("mạng nơ ron", "Neural Network"),
-    ("học máy", "Machine Learning"),
-    ("học sâu", "Deep Learning"),
-    ("học có giám sát", "Supervised Learning"),
-    ("học không giám sát", "Unsupervised Learning"),
-    ("học tăng cường", "Reinforcement Learning"),
-    ("cây quyết định", "Decision Tree"),
-    ("chỉ số gini", "Gini Index"),
-    ("độ vẩn đục", "Impurity"),
-    ("lợi ích thông tin", "Information Gain"),
-    ("cắt tỉa", "Pruning"),
-    ("rừng ngẫu nhiên", "Random Forest"),
-    ("máy vector hỗ trợ", "Support Vector Machine"),
-    ("hồi quy tuyến tính", "Linear Regression"),
-    ("hồi quy logistic", "Logistic Regression"),
-    ("hồi quy", "Regression"),
-    ("phân cụm", "Clustering"),
-    ("phân loại", "Classification"),
-    ("hàm mất mát", "Loss Function"),
-    ("hàm kích hoạt", "Activation Function"),
-    ("quy tắc dây chuyền", "Chain Rule"),
-    ("đạo hàm riêng", "Partial Derivative"),
-    ("cơ chế chú ý", "Attention Mechanism"),
-    ("tự chú ý", "Self-Attention"),
-    ("nhúng từ", "Word Embedding"),
-    ("mô hình ngôn ngữ lớn", "Large Language Model"),
-    ("tinh chỉnh", "Fine-tuning"),
-    ("truy xuất tăng cường tạo sinh", "Retrieval Augmented Generation"),
-    ("tiền xử lý dữ liệu", "Data Preprocessing"),
-    ("làm sạch dữ liệu", "Data Cleaning"),
-    ("chuẩn hóa dữ liệu", "Data Normalization"),
-    ("chuẩn hóa", "Normalization"),
-    ("mặt nạ boolean", "Boolean Masking"),
-    ("lọc dữ liệu", "Data Filtering"),
-    ("giá trị ngoại lai", "Outlier"),
-    ("dữ liệu khuyết thiếu", "Missing Data"),
-    ("khuyết thiếu", "Missing Values"),
-    ("dữ liệu thiếu", "Handling Missing Values"),
-    ("giá trị thiếu", "Missing Values"),
-    ("giá trị thiếu", "Missing Value"),
-    ("làm tan bảng", "melt"),
-    ("xoay bảng", "pivot"),
-    ("dữ liệu dài", "long format"),
-    ("dữ liệu rộng", "wide format"),
-    ("xác thực chéo", "Cross Validation"),
-    ("ma trận nhầm lẫn", "Confusion Matrix"),
-    ("độ chính xác", "Accuracy"),
-    ("tầng ẩn", "Hidden Layer"),
-    ("trọng số", "Weights"),
-    ("độ lệch", "Bias"),
-    ("trí tuệ nhân tạo", "Artificial Intelligence"),
-    ("xử lý ngôn ngữ tự nhiên", "Natural Language Processing"),
-    ("thị giác máy tính", "Computer Vision"),
-    ("tìm kiếm theo chiều rộng", "Breadth First Search"),
-    ("tìm kiếm theo chiều sâu", "Depth First Search"),
-    ("cấu trúc dữ liệu", "Data Structures"),
-    ("giải thuật", "Algorithm"),
-    ("thuật toán", "Algorithm"),
-    ("cơ sở dữ liệu", "Database"),
-    ("kiến trúc hệ thống", "System Architecture"),
-    ("triển khai", "Deployment"),
-    ("bảo mật thông tin", "Information Security"),
-    ("mã hóa", "Encryption"),
-    ("k láng giềng gần nhất", "K-Nearest Neighbors"),
-    ("láng giềng gần nhất", "KNN"),
-    ("phân cụm k-means", "K-Means"),
-    ("k-means", "K-Means"),
-    ("phân cụm phân cấp", "Hierarchical Clustering"),
-    ("naive bayes", "Naive Bayes"),
-    ("ngây thơ bayes", "Naive Bayes"),
-    ("hồi quy ridge", "Ridge Regression"),
-    ("hồi quy lasso", "Lasso Regression"),
-    ("perceptron", "Perceptron"),
-    ("phương pháp khuỷu tay", "Elbow Method"),
-    ("chỉ số silhouette", "Silhouette"),
-    ("biến mất đạo hàm", "Vanishing Gradient"),
-    ("bùng nổ đạo hàm", "Exploding Gradient"),
-    ("trích chọn đặc trưng", "Feature Extraction"),
-    ("xây dựng đặc trưng", "Feature Engineering"),
-    ("khoảng tứ phân vị", "IQR"),
-    ("dữ liệu ngoại lai", "Outliers"),
-    ("ngoại lai", "Outliers"),
-    ("phát hiện ngoại lai", "Outlier Detection"),
-    ("biểu đồ hộp", "Boxplot"),
-    ("chuẩn hóa z-score", "Standardization"),
-    ("z-score", "standardization"),
-    ("chuẩn hóa min-max", "Normalization"),
-    ("giảm chiều dữ liệu", "Data Reduction"),
-    ("phân tích thành phần chính", "PCA"),
-    ("hợp nhất dữ liệu", "Data Fusion"),
-    ("tích hợp dữ liệu", "Data Integration"),
-]
-
-_BOOK_QUERY_STOPWORDS = frozenset(
-    {
-        "trong", "sach", "quyen", "cuon", "tai", "lieu", "giao", "trinh", "khai", "niem",
-        "giai", "thich", "tom", "tat", "hoi", "tra", "cuu", "theo", "noi", "ve", "gi",
-        "la", "cua", "cho", "co", "khong", "nhu", "the", "nao", "duoc", "voi", "hay",
-        "mot", "cac", "nhung", "va", "hoac", "o", "dau", "khi", "ma", "de", "tu",
-        "doc", "xem", "tim", "giup", "toi", "minh", "ban", "nay", "kia", "do",
-        "book", "books", "document", "textbook", "section", "page", "explain", "what",
-        "is", "are", "how", "about", "does", "say", "the", "a", "an", "of", "in", "on",
-        "for", "to", "and", "or",
-    }
-)
+_LOGGER = get_logger("book_rag")
 
 
 def get_data_dir() -> Path:
@@ -179,388 +87,6 @@ def get_books_db_path() -> Path:
     data_dir = get_data_dir()
     data_dir.mkdir(parents=True, exist_ok=True)
     return data_dir / "books_index.db"
-
-
-_VI_DIACRITICS = frozenset(
-    "àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ"
-    "ÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ"
-)
-
-
-def _strip_accents(text: str) -> str:
-    replaced = str(text or "").replace("đ", "d").replace("Đ", "D")
-    normalized = unicodedata.normalize("NFKD", replaced)
-    return "".join(ch for ch in normalized if not unicodedata.combining(ch)).lower()
-
-
-def _has_vi_accents(text: str) -> bool:
-    return any(ch in _VI_DIACRITICS for ch in str(text or ""))
-
-
-def _unicode_content_tokens(text: str) -> set[str]:
-    tokens = set()
-    for tok in re.findall(r"[^\W_]+", str(text or "").lower(), flags=re.UNICODE):
-        if len(tok) >= 2 and _strip_accents(tok) not in _BOOK_QUERY_STOPWORDS:
-            tokens.add(tok)
-    return tokens
-
-
-def _detect_language(text: str) -> str:
-    vi_chars = sum(1 for ch in text if ch in _VI_DIACRITICS)
-    if vi_chars >= 3 and vi_chars / max(1, len(text)) > 0.005:
-        return "vi"
-    return "en"
-
-
-def _chunk_text(text: str, max_chars: int = CHUNK_SIZE, overlap: int = CHUNK_OVERLAP) -> List[str]:
-    """Split text cleanly into overlapping ~550-character passages."""
-    cleaned = re.sub(r"[ \t]+", " ", str(text or "")).strip()
-    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
-    if not cleaned:
-        return []
-    if len(cleaned) <= max_chars:
-        return [cleaned]
-
-    chunks: List[str] = []
-    start = 0
-    total = len(cleaned)
-    while start < total:
-        end = min(total, start + max_chars)
-        if end < total:
-            # Prefer breaking near sentence end or whitespace after halfway point
-            window_start = start + int(max_chars * 0.55)
-            split_at = -1
-            for sep in (". ", "\n", "; ", ", ", " "):
-                pos = cleaned.rfind(sep, window_start, end)
-                if pos > split_at:
-                    split_at = pos + (1 if sep != " " else 0)
-            if split_at > window_start:
-                end = split_at
-        piece = cleaned[start:end].strip()
-        if piece:
-            chunks.append(piece)
-        if end >= total:
-            break
-        next_start = max(start + 1, end - overlap)
-        if 0 < next_start < total and not cleaned[next_start - 1].isspace():
-            ws_pos = cleaned.find(" ", next_start, min(total, next_start + 40))
-            if ws_pos != -1 and ws_pos + 1 < end:
-                next_start = ws_pos + 1
-        start = next_start
-    return chunks
-
-
-class _HtmlTextExtractor(HTMLParser):
-    def __init__(self) -> None:
-        super().__init__()
-        self._parts: List[str] = []
-
-    def handle_data(self, data: str) -> None:
-        if data:
-            self._parts.append(data)
-
-    def get_text(self) -> str:
-        return re.sub(r"\s+", " ", " ".join(self._parts)).strip()
-
-
-def clean_pdf_text(text: str) -> str:
-    """
-    Clean raw PDF-extracted text:
-      - Strip control/null/zero-width OCR garbage characters.
-      - Normalize broken LaTeX/PDF Vietnamese diacritics (e.g. Na¨ive -> Naive, d^2 -> để, \\hat{y} -> ý).
-      - Collapse excessive intra-line whitespace while preserving paragraph/heading line breaks.
-    """
-    if not text:
-        return ""
-    cleaned = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\xad\u200b-\u200f\ufeff]", "", text)
-    cleaned = unicodedata.normalize("NFC", cleaned)
-    cleaned = re.sub(r"Na\s*¨\s*ive", "Naive", cleaned, flags=re.IGNORECASE)
-    cleaned = re.sub(r"¨\s*([a-zA-Z])", r"\1", cleaned)
-    cleaned = cleaned.replace("\\hat{y}", "ý")
-    cleaned = re.sub(r"\bd\^2\b", "để", cleaned)
-    cleaned = re.sub(r"\btexttt(https?://)", r"\1", cleaned)
-    # Merge stray spaces before combining marks if any remain
-    cleaned = re.sub(r"(\w)\s+([\u0300-\u036f])", r"\1\2", cleaned)
-    cleaned = unicodedata.normalize("NFC", cleaned)
-
-    normalized_lines: List[str] = []
-    for raw_line in cleaned.splitlines():
-        line = re.sub(r"[ \t]+", " ", raw_line).strip()
-        line = re.sub(r"\s+([,;:])", r"\1", line)
-        line = re.sub(r"(?<!\.)\s+\.(?!\.)", ".", line)
-        if line:
-            normalized_lines.append(line)
-        elif normalized_lines and normalized_lines[-1] != "":
-            normalized_lines.append("")
-    return re.sub(r"\n{3,}", "\n\n", "\n".join(normalized_lines)).strip()
-
-
-def _is_boilerplate_or_toc_page(text: str, page_num: int) -> bool:
-    """Detect Table of Contents, copyright, dedication, and front-matter boilerplate pages."""
-    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
-    if not lines:
-        return True
-
-    dotted_lines = sum(1 for ln in lines if re.search(r"\.{4,}", ln))
-    if dotted_lines >= 3:
-        return True
-
-    first_norm = _strip_accents(lines[0])
-    if first_norm.startswith(("muc luc", "table of contents")):
-        return True
-
-    if page_num <= 25:
-        page_num_lines = sum(
-            1
-            for ln in lines
-            if re.search(r"\s\d{1,4}\s*$", ln) and not re.search(r"\(\d+(?:\.\d+)?\)\s*$", ln)
-        )
-        if page_num_lines >= 5 and (page_num_lines / len(lines)) >= 0.35:
-            return True
-
-    if page_num <= 20:
-        head_norm = _strip_accents(" ".join(lines[:4]))
-        has_chapter_body = bool(re.search(r"\b(?:chuong|chapter)\s+\d+\b", head_norm)) and len(text) > 500
-        if not has_chapter_body and any(
-            kw in head_norm
-            for kw in ("copyright ©", "all rights reserved", "about the author", "about the reviewers", "contributors", "loi cam on", "ma so:")
-        ):
-            return True
-    return False
-
-
-_SUBHEADING_EXCLUDE_PREFIXES = (
-    "figure", "table", "listing", "hình", "bảng", "ví dụ", "example",
-    "note", "output", "input", "copyright", "page", "http", "www", "step ",
-)
-
-
-def _is_english_subheading(line: str, prev_line: str, next_line: str) -> bool:
-    """Detect concise Packt/O'Reilly English subheadings (e.g. 'KNN', 'Technical requirements')."""
-    if not line or not line.isascii() or len(line) < 3 or len(line) > 65:
-        return False
-    if line.endswith((".", ",", ";", ":", "?", "!")):
-        return False
-    if any(ch in line for ch in ("=", "(", ")", "[", "]", "•", "→", "/")):
-        return False
-    low = line.lower()
-    if low.startswith(_SUBHEADING_EXCLUDE_PREFIXES):
-        return False
-    if not line[0].isupper():
-        return False
-    words = line.split()
-    if not (1 <= len(words) <= 8):
-        return False
-    # Must follow a page header / blank / sentence end and precede capitalized text or bullet
-    prev_ok = (not prev_line) or prev_line.endswith((".", ":", "?", "!")) or bool(
-        re.match(r"^\d{1,4}\s+[A-Z]|^[A-Z].*\s+\d{1,4}$", prev_line)
-    )
-    next_ok = bool(next_line) and (next_line[0].isupper() or next_line[0] in ("•", "-", "1", "2", "3"))
-    return prev_ok and next_ok
-
-
-def _detect_section_heading(lines: List[str], current_chapter: str, current_section: str) -> Tuple[str, str]:
-    """Identify the nearest Chapter / Section heading from page lines (Vietnamese & Packt/O'Reilly English)."""
-    chapter = current_chapter
-    section = current_section
-    idx = 0
-    while idx < len(lines):
-        ln = lines[idx].strip()
-        if not ln or len(ln) > 120 or re.search(r"\.{4,}", ln):
-            idx += 1
-            continue
-
-        if re.fullmatch(r"(?:Tài liệu tham khảo|References|Bibliography)", ln, flags=re.IGNORECASE):
-            chapter = ln
-            section = ln
-            idx += 1
-            continue
-
-        # 1. Explicit "Chương X" / "Chapter X"
-        m_chap = re.match(r"^((?:Chương|Chapter)\s+\d+(?:\s*[:.\-]\s*.+)?)$", ln, flags=re.IGNORECASE)
-        if m_chap and not re.search(r"\b(?:introduces|presents|discusses|covers|shows|explains)\b", ln, flags=re.IGNORECASE):
-            chap_text = m_chap.group(1).strip()
-            if re.fullmatch(r"(?:Chương|Chapter)\s+\d+", chap_text, flags=re.IGNORECASE) and idx + 1 < len(lines):
-                nxt = lines[idx + 1].strip()
-                if nxt and len(nxt) <= 95 and not nxt.endswith("."):
-                    chap_text = f"{chap_text}: {nxt}"
-                    idx += 1
-            chapter = chap_text
-            section = chap_text
-            idx += 1
-            continue
-
-        # 2. Packt standalone Chapter number at top of page (e.g. "9\nData Cleaning\nLevel I – Cleaning\nUp the Table")
-        if idx <= 1 and re.fullmatch(r"\d{1,2}", ln) and 1 <= int(ln) <= 30 and idx + 1 < len(lines):
-            title_parts: List[str] = []
-            look = idx + 1
-            while look < len(lines) and len(title_parts) < 4:
-                cand = lines[look].strip()
-                if not cand or len(cand) > 55 or cand.endswith((".", ",")) or len(cand.split()) > 7:
-                    break
-                if cand[0].isupper() or cand[0].isdigit():
-                    title_parts.append(cand)
-                    look += 1
-                else:
-                    break
-            if title_parts:
-                chap_text = f"Chapter {int(ln)}: {' '.join(title_parts)}"
-                chapter = chap_text
-                section = chap_text
-                idx = look
-                continue
-
-        # 3. Even-page running header: "<page_num> <Chapter Title>"
-        if idx <= 1:
-            m_even = re.match(r"^(\d{1,4})\s+([A-Z][A-Za-z0-9\s,\-–—:&']{4,80})$", ln)
-            if m_even and not ln.endswith(".") and not ln.lower().startswith(("figure ", "table ")):
-                hdr = m_even.group(2).strip()
-                if not chapter or hdr.lower() not in chapter.lower():
-                    chapter = hdr
-                section = chapter
-                idx += 1
-                continue
-
-            # 4. Odd-page running header: "<Section Title> <page_num>"
-            m_odd = re.match(r"^([A-Z][A-Za-z0-9\s,\-–—:&']{4,75})\s+(\d{1,4})$", ln)
-            if m_odd and not ln.endswith(".") and not ln.lower().startswith(("figure ", "table ")):
-                sub_hdr = m_odd.group(1).strip()
-                section = f"{chapter} - {sub_hdr}" if chapter and sub_hdr.lower() not in chapter.lower() else sub_hdr
-                idx += 1
-                continue
-
-        # 5. Numbered subsection (e.g. "8.2.1. Entropy")
-        m_sub = re.match(
-            r"^(\d+\.\d+(?:\.\d+)?\.?\s+[A-ZÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠƯẠ-Ỹ][^\n]{2,95})$",
-            ln,
-        )
-        if m_sub and not ln.endswith((",", ";", ".")):
-            sub_text = m_sub.group(1).strip()
-            section = f"{chapter} - {sub_text}" if chapter and not sub_text.startswith(chapter) else sub_text
-            idx += 1
-            continue
-
-        # 6. Concise English Title/Sentence-case subheading (e.g. "KNN", "Technical requirements")
-        prev_ln = lines[idx - 1].strip() if idx > 0 else ""
-        next_ln = lines[idx + 1].strip() if idx + 1 < len(lines) else ""
-        if _is_english_subheading(ln, prev_ln, next_ln):
-            section = f"{chapter} - {ln}" if chapter and ln.lower() not in chapter.lower() else ln
-
-        idx += 1
-    return chapter, section
-
-
-def _parse_txt_or_md(file_path: Path) -> List[Tuple[str, str, str]]:
-    text = file_path.read_text(encoding="utf-8", errors="ignore").strip()
-    if not text:
-        return []
-    sections: List[Tuple[str, str, str]] = []
-    current_label = "Phần mở đầu"
-    buf: List[str] = []
-    for line in text.splitlines():
-        heading_match = re.match(r"^\s{0,3}(#{1,4})\s+(.+?)\s*$", line)
-        if heading_match:
-            body = "\n".join(buf).strip()
-            if body:
-                sections.append((current_label, current_label, body))
-            current_label = heading_match.group(2).strip()
-            buf = [current_label]
-        else:
-            buf.append(line)
-    tail = "\n".join(buf).strip()
-    if tail:
-        sections.append((current_label, current_label, tail))
-    return sections or [("Nội dung chính", "Nội dung chính", text)]
-
-
-def _parse_pdf(file_path: Path) -> List[Tuple[str, str, str]]:
-    reader = PdfReader(str(file_path))
-    sections: List[Tuple[str, str, str]] = []
-    current_chapter = ""
-    current_section = ""
-    for idx, page in enumerate(reader.pages, start=1):
-        raw_txt = page.extract_text() or ""
-        cleaned_txt = clean_pdf_text(raw_txt)
-        if not cleaned_txt:
-            continue
-        if _is_boilerplate_or_toc_page(cleaned_txt, idx):
-            continue
-        lines = cleaned_txt.splitlines()
-        current_chapter, current_section = _detect_section_heading(lines, current_chapter, current_section)
-        sec_title = current_section or current_chapter or f"Trang {idx}"
-        sections.append((f"Trang {idx}", sec_title, cleaned_txt))
-    return sections
-
-
-def _parse_docx(file_path: Path) -> List[Tuple[str, str, str]]:
-    sections: List[Tuple[str, str, str]] = []
-    if DocxDocument is not None:
-        doc = DocxDocument(str(file_path))
-        current_label = "Mục 1"
-        buf: List[str] = []
-        for para in doc.paragraphs:
-            txt = para.text.strip()
-            if not txt:
-                continue
-            style_name = (para.style.name if para.style else "") or ""
-            if style_name.lower().startswith("heading"):
-                if buf:
-                    sections.append((current_label, current_label, "\n".join(buf)))
-                    buf = []
-                current_label = txt
-                buf.append(txt)
-            else:
-                buf.append(txt)
-        for tbl in doc.tables:
-            for row in tbl.rows:
-                row_txt = " | ".join(cell.text.strip() for cell in row.cells if cell.text.strip())
-                if row_txt:
-                    buf.append(row_txt)
-        if buf:
-            sections.append((current_label, current_label, "\n".join(buf)))
-        return sections
-
-    # Pure-stdlib XML fallback
-    with zipfile.ZipFile(file_path, "r") as zf:
-        xml_bytes = zf.read("word/document.xml")
-    root = ET.fromstring(xml_bytes)
-    texts = [el.text.strip() for el in root.iter() if el.tag.endswith("}t") and el.text and el.text.strip()]
-    joined = " ".join(texts)
-    return [("Toàn văn DOCX", "Toàn văn DOCX", joined)] if joined else []
-
-
-def _parse_epub(file_path: Path) -> List[Tuple[str, str, str]]:
-    sections: List[Tuple[str, str, str]] = []
-    with zipfile.ZipFile(file_path, "r") as zf:
-        html_names = sorted(
-            n for n in zf.namelist()
-            if n.lower().endswith((".xhtml", ".html", ".htm")) and "toc" not in n.lower()
-        )
-        for idx, name in enumerate(html_names, start=1):
-            raw_html = zf.read(name).decode("utf-8", errors="ignore")
-            parser = _HtmlTextExtractor()
-            parser.feed(raw_html)
-            txt = parser.get_text()
-            if len(txt) > 30:
-                title_match = re.search(r"<title[^>]*>(.*?)</title>|<h1[^>]*>(.*?)</h1>", raw_html, flags=re.IGNORECASE | re.DOTALL)
-                raw_title = (title_match.group(1) or title_match.group(2)) if title_match else ""
-                clean_title = re.sub(r"<[^>]+>", "", raw_title).strip() if raw_title else f"Chương {idx}"
-                sec_name = clean_title or f"Chương {idx}"
-                sections.append((sec_name, sec_name, txt))
-    return sections
-
-
-def _extract_document_sections(file_path: Path) -> List[Tuple[str, str, str]]:
-    ext = file_path.suffix.lower()
-    if ext in {".txt", ".md"}:
-        return _parse_txt_or_md(file_path)
-    if ext == ".pdf":
-        return _parse_pdf(file_path)
-    if ext == ".docx":
-        return _parse_docx(file_path)
-    if ext == ".epub":
-        return _parse_epub(file_path)
-    return []
 
 
 def _get_connection() -> sqlite3.Connection:
@@ -839,7 +365,7 @@ def expand_cross_lingual_query(query: str) -> Dict[str, Any]:
     expanded_phrases: List[str] = []
     expanded_tokens: List[str] = list(content_tokens)
 
-    for vi_term, en_term in VI_EN_GLOSSARY:
+    for vi_term, en_term in load_vi_en_glossary():
         vi_norm = _strip_accents(vi_term)
         en_norm = _strip_accents(en_term)
         if re.search(rf"\b{re.escape(vi_norm)}\b", norm_q) or re.search(rf"\b{re.escape(en_norm)}\b", norm_q):
@@ -980,18 +506,21 @@ def _synthesize_grounded_vietnamese_via_llm(
         + f"Cac doan trich nguon:\n{passages_block}"
     )
     try:
-        with httpx.Client(timeout=12.0) as client:
-            resp = client.post(
-                f"{base_url}/chat/completions",
-                json={
-                    "model": model_name,
-                    "messages": [
-                        {"role": "system", "content": sys_msg},
-                        {"role": "user", "content": user_msg},
-                    ],
-                    "temperature": 0.0,
-                },
-            )
+        from app.core.scheduler import PRIORITY_USER_CHAT, get_ollama_scheduler
+
+        with get_ollama_scheduler().acquire_sync(priority=PRIORITY_USER_CHAT, label=f"book_rag:{model_name}"):
+            with httpx.Client(timeout=12.0) as client:
+                resp = client.post(
+                    f"{base_url}/chat/completions",
+                    json={
+                        "model": model_name,
+                        "messages": [
+                            {"role": "system", "content": sys_msg},
+                            {"role": "user", "content": user_msg},
+                        ],
+                        "temperature": 0.0,
+                    },
+                )
         if resp.status_code != 200:
             return None
         raw = resp.json()["choices"][0]["message"]["content"]
@@ -1001,82 +530,14 @@ def _synthesize_grounded_vietnamese_via_llm(
         parsed = json.loads(match.group(0))
         ans = str(parsed.get("vietnamese_answer") or "").strip()
         return ans if len(ans) >= 20 else None
-    except Exception:
+    except Exception as exc:
+        log_event(_LOGGER, logging.WARNING, "book_rag_llm_synthesis_failed", error=exc)
         return None
 
 
-_GENERIC_ENGLISH_WORDS = frozenset(
-    {
-        "python", "code", "api", "ai", "ml", "json", "pdf", "data", "index",
-        "model", "book", "test", "web", "file", "list", "dict", "string",
-        "z-score", "zscore", "iqr", "outlier", "outliers", "boxplot", "kmeans",
-        "k-means", "knn", "svm", "naive", "bayes", "ridge", "lasso", "perceptron",
-        "sigmoid", "softmax", "relu", "entropy", "gini", "pca", "elbow",
-        "silhouette", "centroid", "centroids", "epoch", "batch", "stochastic",
-        "min-max", "minmax", "scaler", "standardization", "normalization",
-    }
-)
-
-
-def _extract_anchor_entities(query: str, matched_pairs: List[Tuple[str, str]]) -> List[str]:
-    """
-    Extract hard anchor entities from a query (e.g. mixed-case identifiers like 'MultiplyBy2',
-    dot-methods like '.melt()', or specific technical English terms like 'Transformer', 'Entropy', 'Gini').
-    """
-    anchors: List[str] = []
-    seen = set()
-
-    # 1. Dot-methods like .melt(), .describe()
-    for m in re.findall(r"\.([a-zA-Z_][a-zA-Z0-9_]*)\s*\(", query):
-        low = m.lower()
-        if low not in seen:
-            seen.add(low)
-            anchors.append(low)
-
-    # 2. Mixed-case / CamelCase / snake_case / alphanumeric code identifiers (e.g. MultiplyBy2, wide_df)
-    for tok in re.findall(r"\b[a-zA-Z_][a-zA-Z0-9_]*\b", query):
-        low = tok.lower()
-        if low in _BOOK_QUERY_STOPWORDS or low in _GENERIC_ENGLISH_WORDS:
-            continue
-        is_mixed_case = bool(re.search(r"[a-z][A-Z]|[A-Z][a-z]+[A-Z]", tok))
-        has_underscore_or_digit = "_" in tok or bool(re.search(r"[a-zA-Z]\d|\d[a-zA-Z]", tok))
-        if (is_mixed_case or has_underscore_or_digit) and low not in seen:
-            seen.add(low)
-            anchors.append(low)
-
-    # 3. Standalone specialized English/foreign terms in Vietnamese queries (not matched in glossary)
-    glossary_en_words = {
-        w for _, en in matched_pairs for w in re.findall(r"[a-z0-9]+", _strip_accents(en))
-    }
-    words = query.split()
-    for idx, raw_w in enumerate(words):
-        clean_w = re.sub(r"^[^\w]+|[^\w]+$", "", raw_w)
-        has_foreign_latin = bool(re.search(r"[äöüßñçøåæœïîëÿÄÖÜÑÇØÅÆŒÏÎËŸ]", clean_w))
-        if not clean_w or not re.fullmatch(
-            r"[A-Za-zäöüßñçøåæœïîëÿÄÖÜÑÇØÅÆŒÏÎËŸ][A-Za-z0-9\-äöüßñçøåæœïîëÿÄÖÜÑÇØÅÆŒÏÎËŸ]{2,}",
-            clean_w,
-        ):
-            continue
-        low = _strip_accents(clean_w).lower()
-        if low in _BOOK_QUERY_STOPWORDS or low in _GENERIC_ENGLISH_WORDS or low in glossary_en_words:
-            continue
-        # Require foreign European Latin diacritics, capitalized mid-sentence, or length >= 6 specialized term
-        if has_foreign_latin or (idx > 0 and clean_w[0].isupper()) or len(low) >= 6:
-            if low not in seen:
-                seen.add(low)
-                anchors.append(low)
-
-    # 4. Out-of-domain literary/genre nouns (e.g. "tiểu thuyết", "truyện tranh") as hard anchors
-    norm_q = _strip_accents(query)
-    for genre_tok in ("tieu thuyet", "truyen tranh", "truyen cuoi", "tieu su"):
-        if re.search(rf"\b{re.escape(genre_tok)}\b", norm_q) and genre_tok not in seen:
-            seen.add(genre_tok)
-            anchors.append(genre_tok)
-    if re.search(r"\btruyện\b", query.lower()) and "truyen" not in seen:
-        seen.add("truyen")
-        anchors.append("truyen")
-
-    return anchors
+def detect_book_filter_from_query(query: str) -> str:
+    """Return exact indexed book_title/file_name matched by `query`, or strict missing name, or ''."""
+    return _resolve_detect_book_filter(query, books_db_path=get_books_db_path())
 
 
 def query_books(
@@ -1089,10 +550,10 @@ def query_books(
     """
     Execute Cross-Lingual Local RAG search across data/books_index.db:
       1. Run incremental reindex if new/modified books exist in data/books/.
-      2. Expand VI <-> EN technical terms cleanly.
-      3. Rank passages via SQLite FTS5 BM25 + bilingual token/phrase overlap.
-      4. Support Multi-Entity Comparison, Full-Book TOC overview, Chapter Lock, and Subsection Lookup.
-      5. Format clear Vietnamese answer preserving English terms and source citations.
+      2. Dynamically lock to a specific PDF/book whenever named (including partial titles & typos).
+      3. Expand VI <-> EN technical terms cleanly.
+      4. Rank passages via SQLite FTS5 BM25 + bilingual token/phrase overlap + Hybrid Vector Search.
+      5. Support Multi-Entity Comparison, Full-Book TOC overview, Chapter Lock, and Subsection Lookup.
     """
     reindex_books(force=False)
     norm_q_full = _strip_accents(query)
@@ -1126,7 +587,7 @@ def query_books(
         re.search(
             r"\b(?:noi ve gi|noi dung|tom tat|gioi thieu|gom nhung gi|co gi|chinh xac ve chuong|chinh xac ve chapter|"
             r"co muc nao|nhung muc nao|gom nhung muc nao|cac muc nao|co nhung muc|muc luc|danh sach muc|gom cac muc|"
-            r"toan bo quyen sach|toan bo sach|cac chuong|trinh bay noi dung chinh|gioi thieu sach|tong quan sach)\b",
+            r"co chuong nao|nhung chuong nao|cac chuong nao|toan bo quyen sach|toan bo sach|cac chuong|trinh bay noi dung chinh|gioi thieu sach|tong quan sach)\b",
             norm_q_full,
         )
     )
@@ -1137,12 +598,29 @@ def query_books(
         )
     )
 
-    effective_book_filter = str(book_filter or "").strip()
-    if not effective_book_filter:
-        if re.search(r"\b(?:(?:sach|giao trinh|gt|quyen|cuon)(?:\s+(?:sach|giao trinh|gt))?\s+hoc may|gt hoc may)\b", norm_q_full):
-            effective_book_filter = "GT Hoc may"
-        elif re.search(r"\b(?:data preprocessing|hands-on|sach pandas|tien xu ly)\b", norm_q_full):
-            effective_book_filter = "Hands-On"
+    with _get_connection() as _resolve_conn:
+        target_book = resolve_target_book(_resolve_conn, query, explicit_book_filter=book_filter)
+        total_books = int(_resolve_conn.execute("SELECT COUNT(*) FROM books").fetchone()[0])
+
+    if target_book["status"] == "missing":
+        avail = ", ".join(target_book["available_titles"][:6])
+        return {
+            "found": False,
+            "query": query,
+            "total_books": total_books,
+            "locked_book_title": target_book["requested_name"],
+            "expanded_terms": [],
+            "citations": [],
+            "chunks": [],
+            "summary": (
+                f"Không tìm thấy cuốn sách '{target_book['requested_name']}' trong kho tài liệu cục bộ"
+                + (f" (hiện có: {avail})." if avail else ".")
+            ),
+        }
+
+    locked_file = target_book["file_name"] if target_book["status"] == "locked" else ""
+    locked_title = target_book["book_title"] if target_book["status"] == "locked" else ""
+    effective_book_filter = locked_file
 
     # Multi-Entity Comparison Retrieval ("So sánh A và B" / "Phân biệt A với B")
     if _allow_compare and chapter_num is None and subsec_num is None:
@@ -1195,7 +673,7 @@ def query_books(
                         f"▸ Về **{raw_a}**:\n" + "\n".join(lines_a) + "\n"
                         f"▸ Về **{raw_b}**:\n" + "\n".join(lines_b)
                     )
-                    return {
+                    out_cmp: Dict[str, Any] = {
                         "found": True,
                         "query": query,
                         "total_books": int(res_a.get("total_books") or res_b.get("total_books") or 0),
@@ -1204,6 +682,9 @@ def query_books(
                         "chunks": merged_chunks,
                         "summary": merged_summary,
                     }
+                    if locked_title:
+                        out_cmp["locked_book_title"] = locked_title
+                    return out_cmp
 
     expansion = expand_cross_lingual_query(query)
     expanded_tokens = expansion["expanded_tokens"]
@@ -1244,6 +725,11 @@ def query_books(
             f"Chương {chapter_num}.%",
             f"Chương {chapter_num} %",
             f"Chương {chapter_num}",
+            f"Chuong {chapter_num}:%",
+            f"Chuong {chapter_num} -%",
+            f"Chuong {chapter_num}.%",
+            f"Chuong {chapter_num} %",
+            f"Chuong {chapter_num}",
             f"Chapter {chapter_num}:%",
             f"Chapter {chapter_num} -%",
             f"Chapter {chapter_num}.%",
@@ -1277,10 +763,9 @@ def query_books(
             if chapter_num is not None and chap_cond:
                 sub_sql += f" AND ({chap_cond})"
                 sub_params.extend(chap_patterns)
-            if effective_book_filter:
-                bf = f"%{_strip_accents(effective_book_filter)}%"
-                sub_sql += " AND (lower(c.file_name) LIKE ? OR lower(c.book_title) LIKE ? OR c.norm_content LIKE ?)"
-                sub_params.extend([bf, bf, bf])
+            if locked_file:
+                sub_sql += " AND c.file_name = ?"
+                sub_params.append(locked_file)
             sub_sql += " ORDER BY c.file_name ASC, c.chunk_index ASC LIMIT 40"
             sub_rows = conn.execute(sub_sql, sub_params).fetchall()
 
@@ -1360,10 +845,9 @@ def query_books(
                 f"FROM book_chunks c WHERE ({chap_cond})"
             )
             chap_params: List[Any] = list(chap_patterns)
-            if effective_book_filter:
-                bf = f"%{_strip_accents(effective_book_filter)}%"
-                chap_sql += " AND (lower(c.file_name) LIKE ? OR lower(c.book_title) LIKE ? OR c.norm_content LIKE ?)"
-                chap_params.extend([bf, bf, bf])
+            if locked_file:
+                chap_sql += " AND c.file_name = ?"
+                chap_params.append(locked_file)
             chap_sql += " ORDER BY c.file_name ASC, c.chunk_index ASC LIMIT ?"
             chap_params.append(250)
             chap_rows = conn.execute(chap_sql, chap_params).fetchall()
@@ -1490,7 +974,7 @@ def query_books(
                     for i, ch in enumerate(top_chunks, start=1)
                 ]
                 summary = f"{intro}\n" + "\n".join(snippet_lines)
-                return {
+                out_chap: Dict[str, Any] = {
                     "found": True,
                     "query": query,
                     "total_books": total_books,
@@ -1499,24 +983,33 @@ def query_books(
                     "chunks": top_chunks,
                     "summary": summary,
                 }
+                if locked_title:
+                    out_chap["locked_book_title"] = locked_title
+                return out_chap
             if not chap_rows and (asks_chapter_detail or asks_overview or asks_key_points or len(remaining_topic_tokens) == 0):
-                return {
+                out_chap_miss: Dict[str, Any] = {
                     "found": False,
                     "query": query,
                     "total_books": total_books,
                     "expanded_terms": [en for _, en in matched_pairs],
                     "citations": [],
                     "chunks": [],
-                    "summary": f"Không tìm thấy Chương {chapter_num} trong tài liệu đã chọn.",
+                    "summary": (
+                        f"Không tìm thấy Chương {chapter_num} trong sách '{locked_title}'."
+                        if locked_title
+                        else f"Không tìm thấy Chương {chapter_num} trong tài liệu đã chọn."
+                    ),
                 }
+                if locked_title:
+                    out_chap_miss["locked_book_title"] = locked_title
+                return out_chap_miss
 
-        if asks_overview and effective_book_filter and chapter_num is None and subsec_num is None:
-            bf = f"%{_strip_accents(effective_book_filter)}%"
+        if asks_overview and locked_file and chapter_num is None and subsec_num is None:
             all_book_rows = conn.execute(
                 "SELECT chunk_id, file_name, book_title, section_title, page_or_section, language, content "
-                "FROM book_chunks WHERE (lower(file_name) LIKE ? OR lower(book_title) LIKE ?) "
-                "ORDER BY file_name ASC, chunk_index ASC",
-                (bf, bf),
+                "FROM book_chunks WHERE file_name = ? "
+                "ORDER BY chunk_index ASC",
+                (locked_file,),
             ).fetchall()
             chap_entries: List[Dict[str, Any]] = []
             seen_chaps: set[int] = set()
@@ -1564,7 +1057,7 @@ def query_books(
                     f"{i}) {_format_citation(ch['book_title'], ch.get('section_title', ''), ch['page_or_section'])} {_format_clean_excerpt(ch['content'], max_len=240)}"
                     for i, ch in enumerate(top_chunks, start=1)
                 ]
-                return {
+                out_toc: Dict[str, Any] = {
                     "found": True,
                     "query": query,
                     "total_books": total_books,
@@ -1578,13 +1071,16 @@ def query_books(
                         + "\n".join(snippet_lines)
                     ),
                 }
+                if locked_title:
+                    out_toc["locked_book_title"] = locked_title
+                return out_toc
 
             ov_rows = conn.execute(
                 "SELECT chunk_id, file_name, book_title, section_title, page_or_section, language, content "
-                "FROM book_chunks WHERE (lower(file_name) LIKE ? OR lower(book_title) LIKE ?) "
+                "FROM book_chunks WHERE file_name = ? "
                 "AND (section_title LIKE 'Chương 1%' OR section_title LIKE 'Chapter 1%' OR chunk_index < 6) "
                 "ORDER BY chunk_index ASC LIMIT ?",
-                (bf, bf, top_k),
+                (locked_file, top_k),
             ).fetchall()
             if ov_rows:
                 top_chunks = [
@@ -1609,7 +1105,7 @@ def query_books(
                     f"{i}) {_format_citation(ch['book_title'], ch.get('section_title', ''), ch['page_or_section'])} {_format_clean_excerpt(ch['content'])}"
                     for i, ch in enumerate(top_chunks, start=1)
                 ]
-                return {
+                out_ov: Dict[str, Any] = {
                     "found": True,
                     "query": query,
                     "total_books": total_books,
@@ -1618,6 +1114,9 @@ def query_books(
                     "chunks": top_chunks,
                     "summary": "Thông tin tổng quan phần mở đầu trong sách:\n" + "\n".join(snippet_lines),
                 }
+                if locked_title:
+                    out_ov["locked_book_title"] = locked_title
+                return out_ov
 
         if not expanded_tokens:
             return {
@@ -1647,10 +1146,9 @@ def query_books(
         if chapter_num is not None and chap_cond:
             sql += f" AND ({chap_cond})"
             params.extend(chap_patterns)
-        if effective_book_filter:
-            bf = f"%{_strip_accents(effective_book_filter)}%"
-            sql += " AND (lower(c.file_name) LIKE ? OR lower(c.book_title) LIKE ? OR c.norm_content LIKE ?)"
-            params.extend([bf, bf, bf])
+        if locked_file:
+            sql += " AND c.file_name = ?"
+            params.append(locked_file)
         sql += " ORDER BY bm25_score ASC LIMIT ?"
         params.append(max(120, top_k * 20))
 
@@ -1663,7 +1161,7 @@ def query_books(
             conn=conn,
             db_key=str(get_books_db_path()),
             query_expanded=dense_query,
-            book_filter=effective_book_filter,
+            book_filter=locked_file,
             chapter_num=chapter_num,
             top_k=40,
         )
@@ -1681,25 +1179,35 @@ def query_books(
                 f"FROM book_chunks WHERE chunk_id IN ({placeholders})",
                 extra_cids,
             ).fetchall()
+            if locked_file:
+                extra_rows = [r for r in extra_rows if str(r["file_name"]) == locked_file]
             rows.extend(extra_rows)
 
     if not rows:
         if chapter_num is not None and chap_rows:
             rows = chap_rows[:top_k]
         else:
-            return {
+            empty_msg = (
+                f"Không tìm thấy thông tin khớp trong Chương {chapter_num} của sách '{locked_title or 'đã chọn'}'."
+                if chapter_num is not None
+                else (
+                    f"Không tìm thấy thông tin này trong sách '{locked_title}'."
+                    if locked_title
+                    else "Không tìm thấy thông tin này trong kho sách đã nạp."
+                )
+            )
+            out_empty: Dict[str, Any] = {
                 "found": False,
                 "query": query,
                 "total_books": total_books,
                 "expanded_terms": [en for _, en in matched_pairs],
                 "citations": [],
                 "chunks": [],
-                "summary": (
-                    f"Không tìm thấy thông tin khớp trong Chương {chapter_num} của tài liệu."
-                    if chapter_num is not None
-                    else "Không tìm thấy thông tin này trong kho sách đã nạp."
-                ),
+                "summary": empty_msg,
             }
+            if locked_title:
+                out_empty["locked_book_title"] = locked_title
+            return out_empty
 
     # Re-rank candidates using combined BM25 + Anchor Guardrail + Title Boost x2.0 + Formula/Definition Reranker
     scored_chunks: List[Tuple[float, Dict[str, Any]]] = []
@@ -1707,8 +1215,11 @@ def query_books(
     orig_token_set = set(content_tokens)
     query_has_vi_accents = _has_vi_accents(query)
     q_unicode_tokens = _unicode_content_tokens(query) if query_has_vi_accents else set()
-    code_method_tokens = {m.lower() for m in re.findall(r"\.([a-zA-Z_][a-zA-Z0-9_]*)\s*\(", query)}
-    anchor_entities = _extract_anchor_entities(query, matched_pairs)
+    title_exclude_tokens = set(
+        re.findall(r"[a-z0-9_]+", _strip_accents(f"{locked_file} {locked_title} {book_filter}"))
+    )
+    code_method_tokens = set(extract_mandatory_code_tokens(query, exclude_tokens=title_exclude_tokens))
+    anchor_entities = _extract_anchor_entities(query, matched_pairs, exclude_tokens=title_exclude_tokens)
 
     norm_query = _strip_accents(query)
     asks_formula = bool(
@@ -1733,7 +1244,14 @@ def query_books(
         overlap_all = q_token_set & chunk_tokens
         overlap_orig = orig_token_set & chunk_tokens
         phrase_hits = sum(1 for ph in expanded_phrases if ph in norm_text)
-        code_hits = len(code_method_tokens & chunk_tokens)
+        raw_lower = str(r["content"]).lower()
+        code_hits = sum(
+            1
+            for ct in code_method_tokens
+            if ct in chunk_tokens or re.search(rf"(?<![a-z0-9_]){re.escape(ct)}(?![a-z0-9_])", raw_lower)
+        )
+        if code_method_tokens and code_hits == 0:
+            continue
 
         # Anchor Entity Guardrail: if query specifies hard entities (e.g. MultiplyBy2, Transformer, .melt()),
         # require them to be present in the candidate chunk so generic words ("hàm", "hướng dẫn") never leak across books.
@@ -1858,18 +1376,27 @@ def query_books(
         scored_chunks.append((score, item))
 
     if not scored_chunks:
-        return {
+        out_unscored: Dict[str, Any] = {
             "found": False,
             "query": query,
             "total_books": total_books,
             "expanded_terms": [en for _, en in matched_pairs],
             "citations": [],
             "chunks": [],
-            "summary": "Không tìm thấy thông tin này trong kho sách đã nạp.",
+            "summary": (
+                f"Không tìm thấy thông tin này trong sách '{locked_title}'."
+                if locked_title
+                else "Không tìm thấy thông tin này trong kho sách đã nạp."
+            ),
         }
+        if locked_title:
+            out_unscored["locked_book_title"] = locked_title
+        return out_unscored
 
     scored_chunks.sort(key=lambda x: x[0], reverse=True)
     top_chunks = [item for _, item in scored_chunks[:top_k]]
+    if locked_file:
+        top_chunks = [ch for ch in top_chunks if ch.get("file_name") == locked_file]
     if asks_detailed and top_chunks:
         with _get_connection() as conn:
             for ch in top_chunks:
@@ -1924,7 +1451,7 @@ def query_books(
     else:
         summary = f"{intro}\n" + "\n".join(snippet_lines)
 
-    return {
+    out_final: Dict[str, Any] = {
         "found": True,
         "query": query,
         "total_books": total_books,
@@ -1934,3 +1461,6 @@ def query_books(
         "chunks": top_chunks,
         "summary": summary,
     }
+    if locked_title:
+        out_final["locked_book_title"] = locked_title
+    return out_final

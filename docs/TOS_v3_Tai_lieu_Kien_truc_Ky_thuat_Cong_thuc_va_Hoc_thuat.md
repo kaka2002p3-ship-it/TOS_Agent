@@ -345,3 +345,23 @@ $$\mathcal{L}_{\text{SFT-comp}}(\theta) = -\frac{1}{|\mathcal{M}_{\text{asst}}|}
 15. Qwen Team (Alibaba Group). (2024). *Qwen2.5 Technical Report*. `arXiv:2412.15115`.
 16. Greshake, K., Abdelnabi, S., Mishra, S., Endres, C., Holz, T., & Fritz, M. (2023). *Not What You've Signed Up For: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection*. `arXiv:2302.12173`.
 17. Wilson, E. B. (1927). *Probable Inference, the Law of Succession, and Statistical Inference*. JASA, 22(158), 209–212; Wilcoxon, F. (1945). *Individual Comparisons by Ranking Methods*. Biometrics Bulletin, 1(6), 80–83; McNemar, Q. (1947). *Note on the Sampling Error of the Difference Between Correlated Proportions or Percentages*. Psychometrika, 12(2), 153–157.
+
+
+---
+
+## 9. Cập nhật Phiên bản v3.2 — Hợp nhất `tos-v3` & Kiến trúc Linger (26/11/2026)
+
+Để khắc phục hạn chế của v3.0 (phải tráo mô hình `tos-v2` ↔ `qwen2.5:7b` trên 8 GB VRAM và thiếu lớp tác tử an toàn nhiều bước), phiên bản **v3.2** nâng cấp hệ thống với các thành phần đã được kiểm chứng thực tế:
+
+1. **Mô hình đơn `tos-v3` + `OllamaPriorityScheduler` ([app/core/scheduler.py](file:///d:/TOS_Agent/app/core/scheduler.py)):**
+   - Gộp `MODEL_NAME=tos-v3` và `TUTOR_MODEL_NAME=tos-v3` (huấn luyện Dual-Mode v3 trên Kaggle T4 với `2,387` mẫu, gồm `192` mẫu `ooc_honest_refusal`), đạt **`12/12` (`100%`)** Exp 4 JSON, **`12/12`** Unseen JSON_TOOL và **`3/4` (`75%`)** OOC độc lập (`100%` khi kết hợp Strict Book Lock).
+   - Toàn bộ điểm gọi Ollama (`app/wake/tutor_synthesis.py`, `app/book_rag.py`, `app/book_hybrid.py`, `app/sleep_engine.py`) đi qua khóa đơn VRAM min-heap với 3 mức ưu tiên **P0** (Chat trực tiếp) > **P1** (Sub-agent / Batch Embedding) > **P2** (Pha Ngủ / Wiki / Digest / Proactive Watcher).
+2. **Bảo mật cô lập & Hàng đợi Phê duyệt ([app/core/isolated_runner.py](file:///d:/TOS_Agent/app/core/isolated_runner.py), [app/core/approval_queue.py](file:///d:/TOS_Agent/app/core/approval_queue.py)):**
+   - Chạy mã phân tích trong tiến trình con `python -I` có thể ngắt cứng khi quá timeout sau lớp kiểm duyệt AST; các đề xuất sửa mã nguồn qua `swe_dev.propose_code_patch` chỉ sinh `ApprovalTicket` + unified diff, kiểm tra **SHA-256 chống TOCTOU** và `ast.parse` trước khi ghi nguyên tử.
+3. **5 Domain Skills, `SkillRouter` FTS5 & Bộ nhớ Wiki/Dreaming (`app/skills/`, `app/memory/`):**
+   - `SkillRouter` (`app/core/skill_router.py`) chọn tối đa **2 skill** phù hợp nhất (`swe_dev`, `research_kb`, `local_data_ops`, `project_orchestrator`, `info_digest`), kèm lọc stopword tiếng Việt (`0` kích hoạt nhầm trên câu xã giao) và cầu nối slash command ngay trong chat (`/wiki`, `/team`, `/approvals`, `/digest`, `/skills`).
+   - `linger_memory.db` (`app/memory/schema_v2.sql`) quản lý `wiki_pages` + `wiki_fts` (`[[slug]]`), `behavioral_rules` (cửa sổ 24 giờ, `implicit_pushback`, `implicit_expedite`, `direct`, decay), `interaction_logs`, `background_tasks` đồng bộ hai chiều với `workspace/team.md`, và `approval_tickets`.
+4. **Chỉ số kiểm chứng kỹ thuật sau hợp nhất:**
+   - `ruff check .`: **`0` lỗi** trên toàn bộ dự án (`app/`, `tests/`, `scripts/`, `eval_tos.py`).
+   - `pytest`: **`48/48 PASSED` (`100%`)**, độ phủ toàn `app/` đạt **`81%`** (riêng lớp Linger đạt **`87%`**).
+   - Kiểm tra trực tiếp trên server (`127.0.0.1:8000` + `tos-v3`): System-1 đạt `1–23 ms` (`1 ms` chào hỏi, `4 ms` VAT, `13 ms` TKB, `23 ms` Âm lịch), `43 ms` tra cứu TOC sách, `8,009 ms` Deep Mode `tos-v3` kèm `<think>`, `11/11` endpoint Linger chặn `401` khi thiếu `X-API-Key`, và `12/12` mẫu tấn công sandbox/traversal bị chặn.

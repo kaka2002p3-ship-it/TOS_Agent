@@ -23,13 +23,15 @@ def get_data_dir() -> Path:
 
 def get_wake_traces_dir() -> Path:
     path = get_data_dir() / "wake_traces"
-    path.mkdir(parents=True, exist_ok=True)
+    if not path.exists():
+        path.mkdir(parents=True, exist_ok=True)
     return path
 
 
 def get_tool_registry_dir() -> Path:
     path = get_data_dir() / "tool_registry"
-    path.mkdir(parents=True, exist_ok=True)
+    if not path.exists():
+        path.mkdir(parents=True, exist_ok=True)
     return path
 
 
@@ -83,12 +85,15 @@ _VN_DOMAIN_HINT_TOKENS: Dict[str, set[str]] = {
 _SYNONYM_REPLACEMENTS: Tuple[Tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\b(?:bua nay|hnay|h nay)\b"), "hom nay"),
     (re.compile(r"\b(?:mai)\s+(?=hoc|lich|co|am|duong|thu|ca|di|len|lam|j|gi)\b"), "ngay mai "),
-    (re.compile(r"\b(?:bnhieu|bn|b nhieu)\b"), "bao nhieu"),
+    (re.compile(r"\b(?:bnhieu|bnhiu|bn|b nhieu|nhiu)\b"), "bao nhieu"),
     (re.compile(r"\b(?:len giang duong|giang duong|len lop|di hoc)\b"), "lich hoc phong hoc"),
     (re.compile(r"\b(?:ca may|ca nao)\b"), "tiet may ca nao"),
     (re.compile(r"\b(?:hoc j|hoc gi|mon j|mon gi)\b"), "hoc mon gi"),
     (re.compile(r"\b(?:tkb)\b"), "thoi khoa bieu lich hoc"),
     (re.compile(r"\b(?:tinh dum|tinh ho|tinh gium)\b"), "tinh"),
+    (re.compile(r"\b(?:binh quan|trung binh cong|tb cong)\b"), "trung binh thong ke day so"),
+    (re.compile(r"\b(?:may so|cac so)\s+(?=\d)"), "day so "),
+    (re.compile(r"\b(?:doi gium|doi dum|doi ho)\b"), "chuyen doi"),
     (re.compile(r"\b(?:giai thich ho|giai nghia)\b"), "giai thich"),
     (re.compile(r"\b(?:cuon nay|quyen nay|sach nay)\b"), "trong sach"),
     (re.compile(r"\bko\b"), "khong"),
@@ -108,8 +113,16 @@ _TOOL_UTTERANCE_ROUTES: Dict[str, List[str]] = {
         "Rằm tháng 10 âm lịch là ngày mấy dương",
         "Tết âm lịch năm nay ngày bao nhiêu",
     ],
+    "thong_ke_day_so": [
+        "Tính trung bình cộng tổng dãy số thống kê các số",
+        "Tính bình quân mấy số này là bao nhiêu",
+    ],
+    "chuyen_doi_nhiet_do": [
+        "Đổi nhiệt độ từ độ C sang độ F và Kelvin",
+    ],
     "book_qa_tool": [
         "Trong sách giáo trình giải thích khái niệm này thế nào",
+        "Học máy là gì định nghĩa khái niệm học có giám sát",
         "Tài liệu nói gì về thuật toán và công thức",
         "Tra cứu sách tìm đoạn nói về phương thức code",
         "Chương 1 nói về gì có những mục nào chi tiết về chương",

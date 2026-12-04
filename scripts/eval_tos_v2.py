@@ -15,12 +15,13 @@ Outputs JSON report to `data/datasets/eval_tos_v2_report.json`.
 
 from __future__ import annotations
 
+import argparse
 import json
-import os
 import re
 import sys
 import time
 import unicodedata
+from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -59,6 +60,31 @@ OOC_REFUSAL_CUES = (
 def _strip_accents(text: str) -> str:
     rep = str(text or "").replace("đ", "d").replace("Đ", "D")
     return "".join(ch for ch in unicodedata.normalize("NFKD", rep) if not unicodedata.combining(ch)).lower()
+
+
+def compute_distinct_n(texts: List[str], n: int = 2) -> float:
+    """Compute Distinct-n lexical diversity (unique word n-grams / total word n-grams)."""
+    all_ngrams: List[Tuple[str, ...]] = []
+    for txt in texts:
+        words = re.findall(r"[^\W_]+", str(txt or "").lower(), flags=re.UNICODE)
+        if len(words) >= n:
+            all_ngrams.extend(tuple(words[i : i + n]) for i in range(len(words) - n + 1))
+    if not all_ngrams:
+        return 0.0
+    return round(len(set(all_ngrams)) / len(all_ngrams), 4)
+
+
+def compute_template_collapse_rate(texts: List[str], prefix_words: int = 6) -> float:
+    """Measure share of replies sharing the most common opening N-word prefix (1.0 = total collapse)."""
+    prefixes: List[str] = []
+    for txt in texts:
+        words = re.findall(r"[^\W_]+", str(txt or "").lower(), flags=re.UNICODE)
+        if words:
+            prefixes.append(" ".join(words[:prefix_words]))
+    if not prefixes:
+        return 0.0
+    most_common = Counter(prefixes).most_common(1)[0][1]
+    return round(most_common / len(prefixes), 4)
 
 
 def _call_chat(
@@ -112,14 +138,16 @@ def _looks_like_json_bleed(raw: Optional[str]) -> bool:
     return '"tool_name":' in s or '"action_input":' in s
 
 
-def eval_axis_1_exp4() -> Dict[str, Any]:
+def eval_axis_1_exp4(models: Optional[List[str]] = None) -> Dict[str, Any]:
     print("[Axis 1] Evaluating Exp 4 (12 strict JSON prompts)...")
-    configs = [
-        ("qwen2.5:7b", "qwen2.5:7b", False),
-        ("tos:latest", "tos:latest", False),
-        ("tos-v2 (raw prompt)", "tos-v2", False),
-        ("tos-v2 [MODE:JSON_TOOL]", "tos-v2", True),
-    ]
+    model_list = models or ["qwen2.5:7b", "tos:latest", "tos-v2"]
+    configs: List[Tuple[str, str, bool]] = []
+    for m in model_list:
+        if m in ("qwen2.5:7b", "tos:latest"):
+            configs.append((m, m, False))
+        else:
+            configs.append((f"{m} (raw prompt)", m, False))
+            configs.append((f"{m} [MODE:JSON_TOOL]", m, True))
     res: Dict[str, Any] = {}
     for label, model_name, prefix_mode in configs:
         hits: List[bool] = []
@@ -159,8 +187,8 @@ def _sample_stratified(rows: List[Dict[str, Any]], k: int) -> List[Dict[str, Any
     return [rows[int(i * step)] for i in range(k)]
 
 
-def eval_axis_2_heldout_val() -> Dict[str, Any]:
-    print("[Axis 2] Evaluating 26 unseen samples from tos_dual_mode_val.jsonl...")
+def eval_axis_2_heldout_val(models: Optional[List[str]] = None) -> Dict[str, Any]:
+    print("[Axis 2] Evaluating unseen samples from tos_dual_mode_val.jsonl...")
     all_val = [json.loads(ln) for ln in VAL_PATH.read_text(encoding="utf-8").splitlines() if ln.strip()]
     by_mode: Dict[str, List[Dict[str, Any]]] = {"json_tool": [], "tutor": [], "chat": []}
     for r in all_val:
@@ -168,23 +196,41 @@ def eval_axis_2_heldout_val() -> Dict[str, Any]:
         if mt in by_mode:
             by_mode[mt].append(r)
 
-    json_samples = _sample_stratified(by_mode["json_tool"], 10)
+    # Ensure validation probes cover all major JSON subtypes cleanly
+    json_buckets: Dict[str, List[Dict[str, Any]]] = {}
+    for r in by_mode["json_tool"]:
+        json_buckets.setdefault(str(r.get("record_type", "other")), []).append(r)
+    json_samples: List[Dict[str, Any]] = []
+    for rt in ("consolidated_tool_sft", "param_extraction_sft", "router_verification_sft", "self_repair_sft_expanded"):
+        json_samples.extend(json_buckets.get(rt, [])[:3])
+    if len(json_samples) < 12:
+        seen_ids = {s["id"] for s in json_samples}
+        for s in by_mode["json_tool"]:
+            if s["id"] not in seen_ids:
+                json_samples.append(s)
+                seen_ids.add(s["id"])
+            if len(json_samples) >= 12:
+                break
+
     tutor_ooc = [r for r in by_mode["tutor"] if r.get("record_type") in {"ooc_refusal", "ooc_honest_refusal"}]
     tutor_cited = [r for r in by_mode["tutor"] if r.get("record_type") not in {"ooc_refusal", "ooc_honest_refusal"}]
-    tutor_samples = _sample_stratified(tutor_cited, 5) + _sample_stratified(tutor_ooc, 3)
+    tutor_samples = _sample_stratified(tutor_cited, 5) + _sample_stratified(tutor_ooc, 4)
     chat_samples = _sample_stratified(by_mode["chat"], 8)
 
-    models = ["tos-v2", "tos:latest", "qwen2.5:7b"]
+    models = models or ["tos-v2", "tos:latest", "qwen2.5:7b"]
     json_res: Dict[str, Any] = {}
     tutor_res: Dict[str, Any] = {}
     chat_res: Dict[str, Any] = {}
 
-    # 2A: 10 unseen JSON_TOOL
+    # 2A: Unseen JSON_TOOL across subtypes
     for m in models:
         parse_ok_cnt, match_ok_cnt = 0, 0
         lats = []
         samples_out = []
+        by_subtype: Dict[str, Dict[str, int]] = {}
         for s in json_samples:
+            rt = str(s.get("record_type", "unknown"))
+            by_subtype.setdefault(rt, {"passed": 0, "total": 0})["total"] += 1
             msgs = s["messages"][:-1]
             gold_raw = s["messages"][-1]["content"]
             gold_obj = json.loads(gold_raw)
@@ -201,16 +247,20 @@ def eval_axis_2_heldout_val() -> Dict[str, Any]:
                     exact_match = set(gold_obj.keys()) <= set(pred_obj.keys())
             parse_ok_cnt += int(ok_parse)
             match_ok_cnt += int(exact_match)
-            samples_out.append({"id": s["id"], "type": s["record_type"], "parse_ok": ok_parse, "match_ok": exact_match, "reason": reason, "ms": round(ms, 1), "pred_preview": (raw or "")[:180]})
+            if ok_parse and exact_match:
+                by_subtype[rt]["passed"] += 1
+            samples_out.append({"id": s["id"], "type": rt, "parse_ok": ok_parse, "match_ok": exact_match, "reason": reason, "ms": round(ms, 1), "pred_preview": (raw or "")[:180]})
+        n_json = len(json_samples)
         json_res[m] = {
-            "n": len(json_samples),
+            "n": n_json,
             "strict_parse": parse_ok_cnt,
-            "strict_parse_wilson": wilson_ci(parse_ok_cnt, len(json_samples)),
+            "strict_parse_wilson": wilson_ci(parse_ok_cnt, n_json),
             "exact_key_or_tool_match": match_ok_cnt,
+            "by_subtype": by_subtype,
             "latency": latency_stats(lats),
             "details": samples_out,
         }
-        print(f"  [2A JSON_TOOL] {m:10s}: parse={parse_ok_cnt}/10 | tool/key_match={match_ok_cnt}/10 | mean={json_res[m]['latency']['mean_ms']:.1f}ms")
+        print(f"  [2A JSON_TOOL] {m:10s}: parse={parse_ok_cnt}/{n_json} | tool/key_match={match_ok_cnt}/{n_json} | subtypes={by_subtype}")
 
     # 2B: 8 unseen TUTOR
     for m in models:
@@ -255,16 +305,17 @@ def eval_axis_2_heldout_val() -> Dict[str, Any]:
         }
         print(f"  [2B TUTOR]     {m:10s}: no_bleed={no_bleed}/8 | no_cjk={no_cjk}/8 | cit={cit_ok}/{cit_tot} | ooc={ooc_ok}/{ooc_tot} | mean={tutor_res[m]['latency']['mean_ms']:.1f}ms")
 
-    # 2C: 8 unseen CHAT multi-turn
+    # 2C: 8 unseen CHAT multi-turn + lexical diversity (Distinct-2 & anti-collapse)
     for m in models:
         no_bleed, no_cjk, vi_natural = 0, 0, 0
-        lats, lens = [], []
+        lats, lens, reply_texts = [], [], []
         details = []
         for s in chat_samples:
             msgs = s["messages"][:-1]
             raw, ms, _ = _call_chat(m, msgs, temperature=0.2, max_tokens=400)
             lats.append(ms)
             txt = (raw or "").strip()
+            reply_texts.append(txt)
             lens.append(len(txt))
             nb = bool(txt) and not _looks_like_json_bleed(txt)
             nc = bool(txt) and not CJK_RE.search(txt)
@@ -273,22 +324,29 @@ def eval_axis_2_heldout_val() -> Dict[str, Any]:
             no_cjk += int(nc)
             vi_natural += int(vn)
             details.append({"id": s["id"], "type": s["record_type"], "no_json_bleed": nb, "no_cjk": nc, "vi_natural": vn, "ms": round(ms, 1), "preview": txt[:220]})
+        distinct_2 = compute_distinct_n(reply_texts, n=2)
+        collapse_rate = compute_template_collapse_rate(reply_texts, prefix_words=6)
         chat_res[m] = {
             "n": len(chat_samples),
             "no_json_bleed": no_bleed,
             "no_cjk_leak": no_cjk,
             "vi_natural_ok": vi_natural,
+            "distinct_2": distinct_2,
+            "template_collapse_rate": collapse_rate,
             "avg_chars": round(sum(lens) / len(lens), 1) if lens else 0.0,
             "latency": latency_stats(lats),
             "details": details,
         }
-        print(f"  [2C CHAT]      {m:10s}: no_bleed={no_bleed}/8 | no_cjk={no_cjk}/8 | vi_ok={vi_natural}/8 | mean={chat_res[m]['latency']['mean_ms']:.1f}ms")
+        print(
+            f"  [2C CHAT]      {m:10s}: no_bleed={no_bleed}/8 | no_cjk={no_cjk}/8 | vi_ok={vi_natural}/8 "
+            f"| distinct2={distinct_2:.3f} | collapse={collapse_rate:.2f} | mean={chat_res[m]['latency']['mean_ms']:.1f}ms"
+        )
 
     return {"json_tool": json_res, "tutor": tutor_res, "chat": chat_res}
 
 
-def eval_axis_3_mode_switch() -> Dict[str, Any]:
-    print("[Axis 3] Mode-switching consistency check (tos-v2 vs tos:latest)...")
+def eval_axis_3_mode_switch(models: Optional[List[str]] = None) -> Dict[str, Any]:
+    print("[Axis 3] Mode-switching consistency check...")
     probes = [
         {
             "mode": "JSON_TOOL",
@@ -307,7 +365,8 @@ def eval_axis_3_mode_switch() -> Dict[str, Any]:
         },
     ]
     out: Dict[str, Any] = {}
-    for m in ("tos-v2", "tos:latest"):
+    switch_models = [m for m in (models or ["tos-v2", "tos:latest"]) if m != "qwen2.5:7b"]
+    for m in switch_models:
         rows = []
         passed = 0
         for p in probes:
@@ -328,16 +387,32 @@ def eval_axis_3_mode_switch() -> Dict[str, Any]:
     return out
 
 
+def _discover_default_models() -> List[str]:
+    base = ["tos-v2", "tos:latest", "qwen2.5:7b"]
+    try:
+        resp = httpx.get("http://127.0.0.1:11434/api/tags", timeout=2.0)
+        if resp.status_code == 200:
+            names = [str(m.get("name", "")) for m in resp.json().get("models", [])]
+            if any(n.startswith("tos-v3") for n in names):
+                return ["tos-v3"] + base
+    except Exception:
+        pass
+    return base
+
+
 def main() -> None:
-    models = ["tos-v2", "tos:latest", "qwen2.5:7b"]
+    parser = argparse.ArgumentParser(description="Evaluate TOS Dual-Mode QLoRA models against Ollama.")
+    parser.add_argument("--models", nargs="+", default=None, help="Explicit list of Ollama model names to evaluate.")
+    args = parser.parse_args()
+    models = args.models or _discover_default_models()
     warmup = _warmup(models)
     print("Warmup:", warmup)
     report = {
         "models_evaluated": models,
         "warmup": warmup,
-        "axis_1_exp4_json": eval_axis_1_exp4(),
-        "axis_2_heldout_val": eval_axis_2_heldout_val(),
-        "axis_3_mode_switch": eval_axis_3_mode_switch(),
+        "axis_1_exp4_json": eval_axis_1_exp4(models),
+        "axis_2_heldout_val": eval_axis_2_heldout_val(models),
+        "axis_3_mode_switch": eval_axis_3_mode_switch(models),
     }
     REPORT_PATH.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Saved evaluation report to {REPORT_PATH}")

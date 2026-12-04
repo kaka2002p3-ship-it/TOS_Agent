@@ -8,6 +8,7 @@ Persistent SQLite Short-Term & Long-Term Memory Store for TOS Agent.
 
 import atexit
 import json
+import logging
 import os
 import re
 import sqlite3
@@ -18,7 +19,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from app.logging_utils import get_logger, log_event
 from app.security import mask_sensitive_data
+
+_LOGGER = get_logger("session_store")
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 MAX_SESSION_HISTORY = 5
@@ -56,8 +60,8 @@ def close_session_connections() -> None:
         for conn in _CONN_POOL.values():
             try:
                 conn.close()
-            except Exception:
-                pass
+            except Exception as exc:
+                log_event(_LOGGER, logging.WARNING, "session_conn_close_failed", error=exc)
         _CONN_POOL.clear()
 
 
@@ -70,10 +74,11 @@ def _get_connection() -> sqlite3.Connection:
         conn = _CONN_POOL.get(db_key)
         if conn is not None:
             return conn
-        conn = sqlite3.connect(db_key, check_same_thread=False)
+        conn = sqlite3.connect(db_key, timeout=5.0, check_same_thread=False)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA journal_mode=WAL")
         conn.execute("PRAGMA synchronous=NORMAL")
+        conn.execute("PRAGMA busy_timeout=5000")
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS session_memory (
@@ -141,10 +146,14 @@ def _get_connection() -> sqlite3.Connection:
                 reply TEXT NOT NULL,
                 mode TEXT NOT NULL DEFAULT '',
                 tool_used TEXT,
-                latency_ms INTEGER NOT NULL DEFAULT 0
+                latency_ms INTEGER NOT NULL DEFAULT 0,
+                thinking TEXT NOT NULL DEFAULT ''
             )
             """
         )
+        msg_cols = {str(r[1]) for r in conn.execute("PRAGMA table_info(chat_messages)").fetchall()}
+        if "thinking" not in msg_cols:
+            conn.execute("ALTER TABLE chat_messages ADD COLUMN thinking TEXT NOT NULL DEFAULT ''")
         conn.execute(
             "CREATE INDEX IF NOT EXISTS idx_chat_msg_conv_id ON chat_messages (conversation_id, id ASC)"
         )
@@ -577,6 +586,7 @@ def append_chat_message(
     tool_used: Optional[str],
     latency_ms: int,
     timestamp: Optional[str] = None,
+    thinking: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Append a user+assistant turn into permanent chat history tables."""
     conv_id = str(conversation_id or "").strip()
@@ -585,6 +595,7 @@ def append_chat_message(
     now_iso = timestamp or datetime.now(timezone.utc).isoformat()
     safe_query = mask_sensitive_data(str(query or ""))
     safe_reply = mask_sensitive_data(str(reply or ""))
+    safe_thinking = mask_sensitive_data(str(thinking or "").strip())
     auto_title = _derive_conversation_title(safe_query)
 
     with _LOCK:
@@ -612,9 +623,9 @@ def append_chat_message(
         cur = conn.execute(
             """
             INSERT INTO chat_messages (
-                conversation_id, device_name, timestamp, query, reply, mode, tool_used, latency_ms
+                conversation_id, device_name, timestamp, query, reply, mode, tool_used, latency_ms, thinking
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 conv_id,
@@ -625,6 +636,7 @@ def append_chat_message(
                 str(mode or ""),
                 tool_used,
                 max(0, int(latency_ms or 0)),
+                safe_thinking,
             ),
         )
         conn.execute(
@@ -643,6 +655,7 @@ def append_chat_message(
             "timestamp": now_iso,
             "query": safe_query,
             "reply": safe_reply,
+            "thinking": safe_thinking or None,
             "mode": str(mode or ""),
             "tool_used": tool_used,
             "latency_ms": max(0, int(latency_ms or 0)),
@@ -799,7 +812,7 @@ def get_conversation_messages(
             return None
         rows = conn.execute(
             """
-            SELECT id, conversation_id, device_name, timestamp, query, reply, mode, tool_used, latency_ms
+            SELECT id, conversation_id, device_name, timestamp, query, reply, mode, tool_used, latency_ms, thinking
             FROM chat_messages
             WHERE conversation_id = ?
             ORDER BY id ASC
@@ -815,6 +828,7 @@ def get_conversation_messages(
                 "timestamp": str(r["timestamp"]),
                 "query": str(r["query"]),
                 "reply": str(r["reply"]),
+                "thinking": (str(r["thinking"] or "").strip() or None),
                 "mode": str(r["mode"] or ""),
                 "tool_used": r["tool_used"],
                 "latency_ms": int(r["latency_ms"] or 0),

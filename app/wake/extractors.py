@@ -29,14 +29,54 @@ def _parse_number_token(token: str) -> float:
     return float(cleaned)
 
 
+_UNQUOTED_COMMAND_PREFIX_PATTERNS = (
+    re.compile(
+        r"^(?:(?:hay|giup\s+toi|vui\s+long)\s+)?"
+        r"(?:tao|chuan\s+hoa|chuyen(?:\s+doi)?|sinh)\s+"
+        r"(?:duong\s+dan\s+)?(?:url\s+)?slug(?:\s+url)?\s+"
+        r"(?:(?:cho|cua|tu)\s+)?"
+        r"(?:(?:tieu\s+de|chuoi|bai\s+viet|van\s+ban|ten|cau)\s+)?"
+        r"(?:la\s+)?"
+    ),
+    re.compile(
+        r"^(?:(?:hay|giup\s+toi|vui\s+long)\s+)?"
+        r"(?:dem\s+(?:so\s+)?(?:tu(?:\s+va\s+ky\s+tu)?|ky\s+tu)|thong\s+ke\s+(?:so\s+tu|do\s+dai))\s+"
+        r"(?:(?:trong|cua|cho)\s+)?"
+        r"(?:(?:cau|doan(?:\s+van)?|van\s+ban|chuoi|text)\s+)?"
+        r"(?:sau\s+)?"
+    ),
+)
+
+
 def _extract_quoted_or_tail_text(query: str) -> str:
-    """Extract text inside quotes if present, else return text after colon or cleaned query."""
-    quote_match = re.search(r'["\']([^"\']+)["\']', query)
-    if quote_match:
-        return quote_match.group(1).strip()
+    """Extract text inside quotes if present, else text after colon or command prefix."""
+    double_quote_match = re.search(r'["“]([^"”]+)["”]', query)
+    if double_quote_match:
+        return double_quote_match.group(1).strip()
+    single_quote_match = re.search(r"(?:^|[\s:(])'([^']+)'(?=\s|$|[.,!?;)])", query)
+    if single_quote_match:
+        return single_quote_match.group(1).strip()
     if ":" in query:
-        return query.split(":", 1)[1].strip()
-    return query.strip()
+        tail = query.split(":", 1)[1].strip()
+        if tail:
+            return tail
+
+    raw = query.strip()
+    norm_chars: List[str] = []
+    idx_map: List[int] = []
+    for idx, ch in enumerate(raw):
+        for mapped_ch in strip_vietnamese_accents(ch):
+            norm_chars.append(mapped_ch)
+            idx_map.append(idx)
+    norm = "".join(norm_chars)
+
+    for pattern in _UNQUOTED_COMMAND_PREFIX_PATTERNS:
+        m = pattern.match(norm)
+        if m and m.end() < len(idx_map):
+            candidate = raw[idx_map[m.end()]:].strip(" \t\r\n-–—")
+            if candidate:
+                return candidate
+    return raw
 
 
 def extract_vat_discount_params(query: str) -> Dict[str, float]:
@@ -97,11 +137,14 @@ def extract_savings_params(query: str) -> Dict[str, Any]:
 def extract_bmi_params(query: str) -> Dict[str, float]:
     norm = strip_vietnamese_accents(query)
     weight_match = re.search(r"(\d+(?:[.,]\d+)?)\s*(?:kg|ky|can)", norm)
+    height_shorthand_match = re.search(r"\b(\d)\s*m\s*(\d{2})\b", norm)
     height_m_match = re.search(r"(\d+(?:[.,]\d+)?)\s*m(?!m)\b", norm)
     height_cm_match = re.search(r"(\d+(?:[.,]\d+)?)\s*cm\b", norm)
 
     weight_kg = _parse_number_token(weight_match.group(1)) if weight_match else 60.0
-    if height_cm_match:
+    if height_shorthand_match:
+        height_m = int(height_shorthand_match.group(1)) + int(height_shorthand_match.group(2)) / 100.0
+    elif height_cm_match:
         height_m = _parse_number_token(height_cm_match.group(1)) / 100.0
     elif height_m_match:
         height_m = _parse_number_token(height_m_match.group(1))
@@ -402,13 +445,13 @@ def extract_class_schedule_params(query: str) -> Dict[str, Any]:
     subj_kws, teacher_kws = get_schedule_filter_keywords()
     subject_filter = ""
     for kw, canonical_subj in subj_kws:
-        if re.search(rf"\b{re.escape(kw)}\b", norm):
+        if kw in norm and re.search(rf"\b{re.escape(kw)}\b", norm):
             subject_filter = canonical_subj
             break
 
     teacher_filter = ""
     for kw, canonical_teacher in teacher_kws:
-        if re.search(rf"\b{re.escape(kw)}\b", norm):
+        if kw in norm and re.search(rf"\b{re.escape(kw)}\b", norm):
             teacher_filter = canonical_teacher
             break
 
@@ -474,17 +517,23 @@ def extract_class_schedule_params(query: str) -> Dict[str, Any]:
 
 
 def extract_book_qa_params(query: str) -> Dict[str, Any]:
-    quote_match = re.search(r'["\']([^"\']+)["\']', query)
-    if quote_match:
-        book_filter = quote_match.group(1).strip()
-    else:
-        norm = strip_vietnamese_accents(query)
-        if re.search(r"\b(?:(?:sach|giao trinh|gt|quyen|cuon)(?:\s+(?:sach|giao trinh|gt))?\s+hoc may|gt hoc may)\b", norm):
-            book_filter = "GT Hoc may"
-        elif re.search(r"\b(?:data preprocessing|hands-on|sach pandas|tien xu ly)\b", norm):
-            book_filter = "Hands-On"
+    from app.book_rag import detect_book_filter_from_query
+
+    book_filter = detect_book_filter_from_query(query)
+    if not book_filter:
+        quote_match = re.search(
+            r"\b(?:file|(?:cuon|quyen|bo)\s+(?:sach|giao trinh|tai lieu)|sach|giao trinh|gt|tai lieu)\s+[\"']([^\"']+)[\"']",
+            query,
+            flags=re.IGNORECASE,
+        )
+        if quote_match:
+            book_filter = quote_match.group(1).strip()
         else:
-            book_filter = ""
+            norm = strip_vietnamese_accents(query)
+            if re.search(r"\b(?:(?:sach|giao trinh|gt|quyen|cuon)(?:\s+(?:sach|giao trinh|gt))?\s+hoc may|gt hoc may)\b", norm):
+                book_filter = "GT Hoc may"
+            elif re.search(r"\b(?:hands?[-\s]?on|data\s+pre?proc\w*|sach\s+pandas|tien\s+xu\s+ly|packt)\b", norm):
+                book_filter = "Hands-On"
     return {"query": query.strip(), "book_filter": book_filter}
 
 

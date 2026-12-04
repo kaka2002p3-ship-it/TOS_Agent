@@ -257,7 +257,7 @@ def _handle_greeting_or_capability(query: str) -> Optional[Tuple[str, str]]:
         )
 
     if re.search(
-        r"\b(?:ban lam duoc gi|lam duoc nhung gi|ho tro toi|ho tro nhung muc nao|ho tro gi|ho tro duoc gi|co nhung cong cu nao|danh sach cong cu|chuc nang cua ban|ban la ai|gioi thieu ban than|tos la gi|co the giup gi)\b",
+        r"\b(?:ban lam duoc gi|lam duoc nhung gi|ho tro toi|ho tro nhung muc nao|ho tro gi|ho tro duoc gi|co nhung cong cu nao|danh sach cong cu|chuc nang cua ban|ban la ai|gioi thieu ban than|tos la gi|co the giup gi|co the giup toi|giup toi.*cong viec|giup duoc gi|giup toi nhung gi)\b",
         norm,
     ):
         tools = load_registered_tools()
@@ -608,7 +608,16 @@ def _resolve_followup_with_memory(query: str, device_name: str) -> Optional[AskR
             if book_tool is not None:
                 from app.sleep_engine import execute_in_sandbox
 
+                from app.wake.extractors import extract_book_qa_params
+
                 last_book_title = str(last_tool_turn.get("last_book_title") or "").strip()
+                detected_bf = extract_book_qa_params(query).get("book_filter", "").strip()
+                if detected_bf and (
+                    not last_book_title
+                    or strip_vietnamese_accents(detected_bf).lower() != strip_vietnamese_accents(last_book_title).lower()
+                ):
+                    return None
+
                 last_book_topic = str(last_tool_turn.get("last_book_topic") or last_tool_turn.get("query") or "").strip()
                 mentions_chapter = bool(re.search(r"\b(?:chuong|chapter)\s+\d{1,2}\b", norm))
                 refs_prev_chapter = bool(re.search(r"\b(?:chuong do|chuong nay|muc do|muc nay|trong chuong)\b", norm))
@@ -651,15 +660,14 @@ def _resolve_followup_with_memory(query: str, device_name: str) -> Optional[AskR
                 else:
                     effective_query = cleaned_followup or query.strip()
 
-                mentions_explicit_book = bool(
-                    re.search(r"\b(?:sach|giao trinh|quyen|cuon)(?:\s+sach)?\s+hoc may\b|\b(?:data preprocessing|hands-on)\b", norm)
-                )
-                active_book_filter = "" if mentions_explicit_book else (last_book_title if has_anaphora_ref else "")
+                if detected_bf:
+                    active_book_filter = detected_bf
+                elif has_anaphora_ref:
+                    active_book_filter = last_book_title
+                else:
+                    active_book_filter = ""
                 new_args = {"query": effective_query, "book_filter": active_book_filter}
                 res = execute_in_sandbox(book_tool.python_code, book_tool.tool_name, new_args, timeout_sec=15.0)
-                if isinstance(res, dict) and not res.get("found") and active_book_filter:
-                    new_args = {"query": effective_query, "book_filter": ""}
-                    res = execute_in_sandbox(book_tool.python_code, book_tool.tool_name, new_args, timeout_sec=15.0)
                 summary = res.get("summary", str(res)) if isinstance(res, dict) else str(res)
                 reply = f"[Memory Follow-up: book_qa_tool] {summary}"
                 latency_ms = max(1, int((time.perf_counter() - started) * 1000))

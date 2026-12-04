@@ -1,0 +1,20 @@
+name: info_digest
+version: "2.0.0"
+description: "Tổng hợp thông tin định kỳ ở Pha Ngủ (Priority 2), lọc nhiễu theo behavioral_rules và xuất bản vào wiki_pages."
+priority: 2
+triggers:
+  - digest
+  - tong hop
+  - ban tin
+  - diem tin
+  - bao cao ngay
+  - sleep digest
+  - theo doi
+tools:
+  - name: compile_sleep_digest
+    description: "Thu thập lịch học, trạng thái team.md và wiki gần đây ở Priority 2, lọc theo behavioral_rules rồi lưu vào wiki_pages."
+    requires_approval: false
+    parameters:
+      type: object
+      properties:
+        max_items: { type: integer }

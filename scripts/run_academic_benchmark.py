@@ -22,10 +22,9 @@ import subprocess
 import sys
 import tempfile
 import time
-import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import httpx
 import numpy as np
@@ -43,7 +42,6 @@ from app.sleep_engine import (  # noqa: E402
     execute_in_sandbox,
     validate_ast_security,
 )
-from app.wake.config import strip_vietnamese_accents  # noqa: E402
 from app.wake.router import (  # noqa: E402
     _PureTfidfIndex,
     _tokenize_word_ngrams,
@@ -146,6 +144,33 @@ def _call_ollama_raw(
         return (str(content) if content is not None else None), elapsed, None
     except Exception as exc:
         return None, (time.perf_counter() - t0) * 1000.0, str(exc)
+
+
+def _resolve_active_tos_model() -> str:
+    """Resolve active fine-tuned TOS model on local Ollama (prefers env MODEL_NAME / tos-v3 -> tos-v2 -> tos:latest)."""
+    native_base = OLLAMA_BASE_URL[:-3] if OLLAMA_BASE_URL.endswith("/v1") else OLLAMA_BASE_URL
+    preferred = [
+        os.getenv("MODEL_NAME", "").strip(),
+        "tos-v3",
+        "tos-v2",
+        "tos:latest",
+    ]
+    available: List[str] = []
+    try:
+        resp = httpx.get(f"{native_base}/api/tags", timeout=3.0)
+        if resp.status_code == 200:
+            available = [str(m.get("name", "")) for m in resp.json().get("models", [])]
+    except Exception:
+        available = []
+
+    if available:
+        for cand in preferred:
+            if not cand:
+                continue
+            for name in available:
+                if name == cand or name.split(":")[0] == cand.split(":")[0]:
+                    return cand
+    return next((c for c in preferred if c), "tos:latest")
 
 
 def _warmup_models(models: Sequence[str]) -> Dict[str, Any]:
@@ -403,8 +428,8 @@ EXP1_CASES: List[Dict[str, Any]] = [
 ]
 
 
-def run_experiment_1() -> Dict[str, Any]:
-    print("[Exp 1] Running 12-domain paired numerical ablation (Raw LLM vs Live ReAct vs TOS v2.0 System-1)...")
+def run_experiment_1(tos_model: str = "tos-v3") -> Dict[str, Any]:
+    print(f"[Exp 1] Running 12-domain paired numerical ablation (Raw LLM vs Live ReAct [{tos_model}] vs TOS System-1)...")
     per_case: List[Dict[str, Any]] = []
 
     with IsolatedTosEnv():
@@ -429,9 +454,10 @@ def run_experiment_1() -> Dict[str, Any]:
             raw_latencies.append(raw_ms)
             raw_hits.append(raw_ok)
 
-            # 1B. Pre-Sleep: TOS Wake ReAct (force_react=True via tos:latest)
+            # 1B. Pre-Sleep: TOS Wake ReAct (force_react=True via active TOS model)
             os.environ["TOS_DISABLE_OLLAMA"] = "0"
-            os.environ["MODEL_NAME"] = "tos"
+            os.environ["MODEL_NAME"] = tos_model
+            os.environ["TUTOR_MODEL_NAME"] = tos_model
             t_r = time.perf_counter()
             resp_react = process_ask(AskRequest(query=q, device_name=f"Bench_ReAct_{idx}"), force_react=True)
             react_ms = (time.perf_counter() - t_r) * 1000.0
@@ -1173,13 +1199,13 @@ def _check_strict_json_schema(raw: Optional[str], req_keys: set[str]) -> bool:
     return ok
 
 
-def run_experiment_4() -> Dict[str, Any]:
-    print("[Exp 4] Running 12-prompt QLoRA JSON Schema Adherence check (qwen2.5:7b vs tos:latest)...")
+def run_experiment_4(tos_model: str = "tos-v3") -> Dict[str, Any]:
+    print(f"[Exp 4] Running 12-prompt QLoRA JSON Schema Adherence check (qwen2.5:7b vs {tos_model})...")
     results: Dict[str, Any] = {}
     hits_by_model: Dict[str, List[bool]] = {}
     lats_by_model: Dict[str, List[float]] = {}
 
-    for model_name in ("qwen2.5:7b", "tos:latest"):
+    for model_name in ("qwen2.5:7b", tos_model):
         hits: List[bool] = []
         lats: List[float] = []
         details: List[Dict[str, Any]] = []
@@ -1225,18 +1251,19 @@ def run_experiment_4() -> Dict[str, Any]:
 
     sft_lines = sum(1 for _ in (BASE_DIR / "data" / "datasets" / "kaggle_sft_train.jsonl").open(encoding="utf-8"))
     gguf_path = next(
-        (p for p in (BASE_DIR / "tos-brain-v2.gguf", BASE_DIR / "tos-brain.gguf") if p.exists()),
+        (p for p in (BASE_DIR / "tos-brain-v3.gguf", BASE_DIR / "tos-brain-v2.gguf", BASE_DIR / "tos-brain.gguf") if p.exists()),
         None,
     )
     gguf_bytes = gguf_path.stat().st_size if gguf_path else 0
 
     return {
         "n_prompts": len(EXP4_PROMPTS_DICT),
+        "tos_model_name": tos_model,
         "qwen2_5_7b_base": results["qwen2.5:7b"],
-        "tos_qlora_q4_k_m": results["tos:latest"],
+        "tos_qlora_q4_k_m": results[tos_model],
         "significance": {
-            "mcnemar_jsa_tos_vs_base": mcnemar_exact_p(hits_by_model["qwen2.5:7b"], hits_by_model["tos:latest"]),
-            "wilcoxon_latency_tos_vs_base_p": wilcoxon_paired_p(lats_by_model["qwen2.5:7b"], lats_by_model["tos:latest"]),
+            "mcnemar_jsa_tos_vs_base": mcnemar_exact_p(hits_by_model["qwen2.5:7b"], hits_by_model[tos_model]),
+            "wilcoxon_latency_tos_vs_base_p": wilcoxon_paired_p(lats_by_model["qwen2.5:7b"], lats_by_model[tos_model]),
         },
         "kaggle_qlora_metadata": {
             "base_model": "Qwen/Qwen2.5-7B-Instruct",
@@ -1356,14 +1383,15 @@ def run_experiment_5() -> Dict[str, Any]:
 
 
 def main() -> None:
-    print("=== TOS v2.0 Academic Ablation Benchmark Starting ===")
-    warmup_info = _warmup_models(["qwen2.5:7b", "tos:latest"])
+    active_tos = _resolve_active_tos_model()
+    print(f"=== TOS v3.2 Academic Ablation Benchmark Starting (model={active_tos}) ===")
+    warmup_info = _warmup_models(["qwen2.5:7b", active_tos])
     print("Model warmup:", warmup_info)
 
-    exp1 = run_experiment_1()
+    exp1 = run_experiment_1(tos_model=active_tos)
     exp2 = run_experiment_2()
     exp3 = run_experiment_3()
-    exp4 = run_experiment_4()
+    exp4 = run_experiment_4(tos_model=active_tos)
     exp5 = run_experiment_5()
     eval_offline = run_eval_tos(live_ollama=False, save_report=False)
 

@@ -1,217 +1,29 @@
 <!DOCTYPE html>
 <html lang="vi" class="dark">
+
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>TOS</title>
+  <link rel="stylesheet" href="/static/css/app.css" />
   <script src="/static/tailwind.js"></script>
-  <style>
-    :root {
-      color-scheme: dark;
-      --sidebar-width: 272px;
-      --drawer-width: min(19.5rem, 84dvw, 100dvw - 24px);
-      --drawer-backdrop: 0;
-    }
-    html, body {
-      height: 100%;
-      background: #0f1013;
-      color: #e5e7eb;
-    }
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-    .chat-scroll::-webkit-scrollbar {
-      width: 6px;
-    }
-    .chat-scroll::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.14);
-      border-radius: 9999px;
-    }
-    @keyframes msgIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .msg-enter {
-      animation: msgIn 0.18s ease-out forwards;
-    }
-    @keyframes bounceDot {
-      0%, 80%, 100% { transform: scale(0.65); opacity: 0.45; }
-      40% { transform: scale(1); opacity: 1; }
-    }
-    .dot-1 { animation: bounceDot 1.2s infinite ease-in-out; }
-    .dot-2 { animation: bounceDot 1.2s infinite ease-in-out 0.18s; }
-    .dot-3 { animation: bounceDot 1.2s infinite ease-in-out 0.36s; }
-
-    /* Hero radial glow inspired by Gemini obsidian canvas */
-    .hero-ambient {
-      background:
-        radial-gradient(620px 320px at 50% 48%, rgba(37, 99, 235, 0.16), rgba(59, 130, 246, 0.05) 45%, transparent 72%);
-    }
-
-    /* Mobile / Narrow Viewport: Sidebar turns into Popover Navigation Drawer */
-    .Drawer[popover] {
-      inset: 0;
-      width: auto;
-      height: auto;
-      max-width: none;
-      max-height: none;
-      margin: 0;
-      padding: 0;
-      background: transparent;
-      border: 0;
-      overflow: visible;
-      color: #e5e7eb;
-    }
-    .Drawer::backdrop {
-      background: #000;
-      opacity: calc(var(--drawer-backdrop) * 0.62);
-    }
-    .Drawer-scroller {
-      position: relative;
-      display: grid;
-      grid-template-columns: var(--drawer-width) 100%;
-      width: 100dvw;
-      overflow-x: scroll;
-      overflow-y: hidden;
-      overscroll-behavior: none;
-      scrollbar-width: none;
-      scroll-snap-type: x mandatory;
-    }
-    .Drawer-scroller::-webkit-scrollbar {
-      display: none;
-    }
-    @media (prefers-reduced-motion: no-preference) {
-      .Drawer-scroller {
-        scroll-behavior: smooth;
-      }
-    }
-    .Drawer-scroller::after {
-      content: '';
-      scroll-snap-align: end;
-      scroll-initial-target: nearest;
-    }
-    .Drawer-sheet {
-      display: flex;
-      flex-direction: column;
-      height: 100svh;
-      overflow: hidden;
-      scroll-snap-align: start;
-      background: #17181b;
-      border-right: 1px solid rgba(255, 255, 255, 0.07);
-    }
-
-    @supports (animation-timeline: scroll()) {
-      .Drawer {
-        timeline-scope: --drawer-fade;
-        animation: fade-drawer-backdrop linear both;
-        animation-timeline: --drawer-fade;
-      }
-      .Drawer-scroller {
-        scroll-timeline: --drawer-fade x;
-      }
-      @property --drawer-backdrop {
-        syntax: '<number>';
-        inherits: true;
-        initial-value: 0;
-      }
-      @keyframes fade-drawer-backdrop {
-        0% { --drawer-backdrop: 1; }
-        100% { --drawer-backdrop: 0; }
-      }
-    }
-
-    /* Desktop (>= 1024px): Persistent Left Sidebar + Collapsible toggle */
-    @media (min-width: 1024px) {
-      #historyDrawer.Drawer[popover] {
-        display: flex !important;
-        position: static;
-        inset: auto;
-        width: var(--sidebar-width);
-        height: 100dvh;
-        flex-shrink: 0;
-        overflow: hidden;
-        transition: width 0.2s ease, opacity 0.2s ease;
-      }
-      body.sidebar-collapsed #historyDrawer.Drawer[popover] {
-        width: 0 !important;
-        opacity: 0;
-        pointer-events: none;
-      }
-      body.sidebar-collapsed #historyOpenBtn {
-        display: inline-flex !important;
-      }
-      #historyDrawer .Drawer-scroller {
-        display: block;
-        width: var(--sidebar-width);
-        height: 100dvh;
-        overflow: hidden;
-        scroll-snap-type: none;
-      }
-      #historyDrawer .Drawer-scroller::after {
-        display: none;
-      }
-      #historyDrawer .Drawer-sheet {
-        width: var(--sidebar-width);
-        height: 100dvh;
-      }
-    }
-
-    /* Light-dismiss Modal Dialog for Books / Memories / Settings */
-    dialog.ModalPanel {
-      margin: auto;
-      max-width: min(36rem, calc(100vw - 24px));
-      width: 100%;
-      max-height: min(82dvh, 680px);
-      background: #17181b;
-      color: #f1f5f9;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 20px;
-      padding: 0;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
-    }
-    dialog.ModalPanel.BookViewerModal {
-      max-width: min(94vw, 1140px);
-      max-height: 90dvh;
-      height: min(90dvh, 880px);
-    }
-    dialog.ModalPanel.BookViewerModal[open] {
-      display: flex;
-      flex-direction: column;
-    }
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
-    }
-    dialog.ModalPanel::backdrop {
-      background: rgba(0, 0, 0, 0.65);
-      backdrop-filter: blur(3px);
-    }
-  </style>
 </head>
+
 <body class="bg-[#0f1013] text-slate-200 antialiased selection:bg-blue-500/30 selection:text-blue-100 overflow-hidden">
   <div class="flex h-[100dvh] w-full overflow-hidden">
     <!-- Persistent Left Sidebar (Desktop) / Swipeable Navigation Drawer (Mobile) -->
-    <aside
-      class="Drawer"
-      id="historyDrawer"
-      popover="manual"
-      role="dialog"
-      aria-label="Thanh điều hướng và lịch sử hội thoại"
-    >
+    <aside class="Drawer" id="historyDrawer" popover="manual" role="dialog"
+      aria-label="Thanh điều hướng và lịch sử hội thoại">
       <div class="Drawer-scroller">
         <nav class="Drawer-sheet" aria-label="Điều hướng chính TOS">
           <!-- Sidebar Top Brand Row -->
           <div class="shrink-0 flex items-center justify-between px-3.5 pt-3.5 pb-2">
-            <button
-              type="button"
-              id="sidebarBrandBtn"
+            <button type="button" id="sidebarBrandBtn"
               class="flex items-center gap-2 rounded-xl px-1.5 py-1 hover:bg-white/[0.06] transition"
-              title="Bắt đầu cuộc hội thoại mới"
-            >
+              title="Bắt đầu cuộc hội thoại mới">
               <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <defs>
                   <linearGradient id="tosSpark" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -226,26 +38,19 @@
             </button>
 
             <div class="flex items-center gap-1">
-              <button
-                type="button"
-                id="sidebarSearchToggleBtn"
-                aria-label="Tìm trong lịch sử"
-                title="Tìm kiếm lịch sử"
-                class="h-8 w-8 inline-flex items-center justify-center rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition"
-              >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+              <button type="button" id="sidebarSearchToggleBtn" aria-label="Tìm trong lịch sử" title="Tìm kiếm lịch sử"
+                class="h-8 w-8 inline-flex items-center justify-center rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"
+                  aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
                 </svg>
               </button>
-              <button
-                type="button"
-                id="historyCloseBtn"
-                autofocus
-                aria-label="Thu gọn thanh bên"
+              <button type="button" id="historyCloseBtn" autofocus aria-label="Thu gọn thanh bên"
                 title="Thu gọn thanh bên"
-                class="h-8 w-8 inline-flex items-center justify-center rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition"
-              >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+                class="h-8 w-8 inline-flex items-center justify-center rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"
+                  aria-hidden="true">
                   <rect x="3" y="4" width="18" height="16" rx="3" />
                   <path stroke-linecap="round" d="M9 4v16" />
                 </svg>
@@ -256,24 +61,18 @@
           <!-- Search Box (hidden until search icon clicked or query typed) -->
           <div id="sidebarSearchWrap" class="hidden shrink-0 px-3 pb-2">
             <label for="historySearchInput" class="sr-only">Tìm kiếm lịch sử cuộc hội thoại</label>
-            <input
-              id="historySearchInput"
-              type="search"
-              placeholder="Tìm tiêu đề hoặc nội dung..."
-              autocomplete="off"
-              class="w-full rounded-xl border border-white/[0.09] bg-[#1e1f24] px-3 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-400/60"
-            />
+            <input id="historySearchInput" type="search" placeholder="Tìm tiêu đề hoặc nội dung..." autocomplete="off"
+              class="w-full rounded-xl border border-white/[0.09] bg-[#1e1f24] px-3 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-400/60" />
           </div>
 
           <!-- Primary Action Pill -->
           <div class="shrink-0 px-3 pb-2">
-            <button
-              type="button"
-              id="drawerNewChatBtn"
-              class="w-full flex items-center gap-2.5 rounded-full bg-white/[0.07] hover:bg-white/[0.11] px-3.5 py-2 text-[13px] font-medium text-slate-100 transition active:scale-[0.99]"
-            >
-              <svg class="w-4 h-4 text-slate-300 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
+            <button type="button" id="drawerNewChatBtn"
+              class="w-full flex items-center gap-2.5 rounded-full bg-white/[0.07] hover:bg-white/[0.11] px-3.5 py-2 text-[13px] font-medium text-slate-100 transition active:scale-[0.99]">
+              <svg class="w-4 h-4 text-slate-300 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9"
+                viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
               </svg>
               <span>Cuộc trò chuyện mới</span>
             </button>
@@ -283,29 +82,106 @@
           <div class="chat-scroll flex-1 overflow-y-auto px-2 pb-3 space-y-4">
             <!-- Feature Links (matching Gemini sidebar links) -->
             <div class="space-y-0.5 pt-1">
-              <button type="button" id="openBooksPanelBtn" class="w-full flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] text-slate-300 hover:bg-white/[0.06] hover:text-white transition">
-                <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 5h6v6H4V5zm10 0h6v6h-6V5zM4 15h6v4H4v-4zm10 0h6v4h-6v-4z" />
+              <button type="button" id="openBooksPanelBtn"
+                class="w-full flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] text-slate-300 hover:bg-white/[0.06] hover:text-white transition">
+                <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8"
+                  viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M4 5h6v6H4V5zm10 0h6v6h-6V5zM4 15h6v4H4v-4zm10 0h6v4h-6v-4z" />
                 </svg>
                 <span>Thư viện giáo trình</span>
               </button>
-              <button type="button" id="quickScheduleBtn" class="w-full flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] text-slate-300 hover:bg-white/[0.06] hover:text-white transition">
-                <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              <button type="button" id="quickScheduleBtn"
+                class="w-full flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] text-slate-300 hover:bg-white/[0.06] hover:text-white transition">
+                <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8"
+                  viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
                 <span>Thời khóa biểu</span>
               </button>
-              <button type="button" id="openMemoriesPanelBtn" class="w-full flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] text-slate-300 hover:bg-white/[0.06] hover:text-white transition">
-                <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+              <button type="button" id="openMemoriesPanelBtn"
+                class="w-full flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] text-slate-300 hover:bg-white/[0.06] hover:text-white transition">
+                <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8"
+                  viewBox="0 0 24 24" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5zm0 0v6m-5-3l5 3 5-3" />
                 </svg>
                 <span>Ghi nhớ dài hạn</span>
               </button>
-              <button type="button" id="openBriefingBtn" class="w-full flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] text-slate-300 hover:bg-white/[0.06] hover:text-white transition">
-                <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364-6.364l-1.414 1.414M7.05 16.95l-1.414 1.414m12.728 0l-1.414-1.414M7.05 7.05L5.636 5.636M12 8a4 4 0 100 8 4 4 0 000-8z" />
+              <button type="button" id="openBriefingBtn"
+                class="w-full flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] text-slate-300 hover:bg-white/[0.06] hover:text-white transition">
+                <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8"
+                  viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364-6.364l-1.414 1.414M7.05 16.95l-1.414 1.414m12.728 0l-1.414-1.414M7.05 7.05L5.636 5.636M12 8a4 4 0 100 8 4 4 0 000-8z" />
                 </svg>
                 <span>Điểm tin hôm nay</span>
+              </button>
+              <button type="button" id="openImportIcsBtn" data-ics-endpoint="/api/v1/schedule/import-ics"
+                class="w-full flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] text-slate-300 hover:bg-white/[0.06] hover:text-white transition">
+                <svg class="w-4 h-4 text-sky-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8"
+                  viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <span>Nhập lịch (.ics)</span>
+              </button>
+              <button type="button" id="openSleepPanelBtn" data-status-endpoint="/api/v1/sleep/status"
+                data-endpoint="/api/v1/sleep" data-action="triggerSleepNow" data-linger-btn="triggerLingerSleepNowBtn"
+                class="w-full flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] text-slate-300 hover:bg-white/[0.06] hover:text-white transition">
+                <svg class="w-4 h-4 text-indigo-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8"
+                  viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z" />
+                </svg>
+                <span>Pha Ngủ (Sleep)</span>
+              </button>
+              <button type="button" id="openToolsTracesBtn" data-tools-endpoint="/api/v1/tools"
+                data-traces-endpoint="/api/v1/traces" data-skills-endpoint="/api/v1/skills"
+                class="w-full flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] text-slate-300 hover:bg-white/[0.06] hover:text-white transition">
+                <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8"
+                  viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z" />
+                </svg>
+                <span>Công cụ & Traces</span>
+              </button>
+              <button type="button" id="openApprovalsPanelBtn"
+                class="w-full flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] text-slate-300 hover:bg-white/[0.06] hover:text-white transition">
+                <svg class="w-4 h-4 text-amber-300 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8"
+                  viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M9 12l2 2 4-4m5 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>Phê duyệt (Approvals)</span>
+              </button>
+              <button type="button" id="openWikiRulesPanelBtn" data-reaction-handler="sendReactionSignal"
+                class="w-full flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] text-slate-300 hover:bg-white/[0.06] hover:text-white transition">
+                <svg class="w-4 h-4 text-cyan-300 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8"
+                  viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                </svg>
+                <span>Wiki & Luật hành vi</span>
+              </button>
+              <button type="button" id="openTeamPlanPanelBtn"
+                class="w-full flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] text-slate-300 hover:bg-white/[0.06] hover:text-white transition">
+                <svg class="w-4 h-4 text-violet-300 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8"
+                  viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M17 20h5v-2a4 4 0 00-4-4h-1m-4 6H2v-2a4 4 0 014-4h3m4-4a4 4 0 11-8 0 4 4 0 018 0zm6 0a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <span>Kế hoạch Team</span>
+              </button>
+              <button type="button" id="openDataOpsPanelBtn" data-upload-endpoint="/api/v1/data/upload"
+                data-files-endpoint="/api/v1/data/files"
+                class="w-full flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] text-slate-300 hover:bg-white/[0.06] hover:text-white transition">
+                <svg class="w-4 h-4 text-teal-300 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8"
+                  viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V7M3 7l9-4 9 4M3 7h18M9 12h6M9 16h4" />
+                </svg>
+                <span>Dữ liệu Bảng (CSV/XLSX)</span>
               </button>
             </div>
 
@@ -313,7 +189,8 @@
             <div>
               <div class="flex items-center justify-between px-3 pb-1.5 text-[11px] font-medium text-slate-400">
                 <span>Giáo trình đã nạp</span>
-                <button type="button" id="refreshBooksBtn" title="Quét & nạp lại sách" class="text-slate-500 hover:text-slate-200 transition text-[11px]">↻</button>
+                <button type="button" id="refreshBooksBtn" title="Quét & nạp lại sách"
+                  class="text-slate-500 hover:text-slate-200 transition text-[11px]">↻</button>
               </div>
               <div id="sidebarBooksList" class="space-y-0.5 text-[13px]">
                 <div class="px-3 py-1.5 text-xs text-slate-500">Đang tải sách...</div>
@@ -331,9 +208,11 @@
           </div>
 
           <!-- Sidebar Footer Profile & Settings -->
-          <div class="shrink-0 flex items-center justify-between gap-2 px-3 py-2.5 border-t border-white/[0.06] bg-[#141518]">
+          <div
+            class="shrink-0 flex items-center justify-between gap-2 px-3 py-2.5 border-t border-white/[0.06] bg-[#141518]">
             <div class="flex items-center gap-2.5 min-w-0">
-              <div id="userAvatarBadge" class="h-7 w-7 shrink-0 rounded-full bg-gradient-to-br from-rose-500 to-indigo-600 flex items-center justify-center text-xs font-bold text-white shadow-sm">
+              <div id="userAvatarBadge"
+                class="h-7 w-7 shrink-0 rounded-full bg-gradient-to-br from-rose-500 to-indigo-600 flex items-center justify-center text-xs font-bold text-white shadow-sm">
                 T
               </div>
               <div class="min-w-0 leading-tight">
@@ -341,15 +220,13 @@
                 <div id="sidebarEngineTag" class="text-[10px] text-slate-400 truncate">Local AI</div>
               </div>
             </div>
-            <button
-              type="button"
-              id="openSettingsPanelBtn"
-              aria-label="Cài đặt & trạng thái TOS"
-              title="Cài đặt & trạng thái hệ thống"
-              class="h-8 w-8 shrink-0 inline-flex items-center justify-center rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <button type="button" id="openSettingsPanelBtn" data-metric="scheduler_stats"
+              aria-label="Cài đặt & trạng thái TOS" title="Cài đặt & trạng thái hệ thống"
+              class="h-8 w-8 shrink-0 inline-flex items-center justify-center rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"
+                aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                 <circle cx="12" cy="12" r="3" />
               </svg>
             </button>
@@ -363,41 +240,36 @@
       <!-- Minimal Top Bar -->
       <header class="shrink-0 flex items-center justify-between gap-3 px-4 py-3">
         <div class="flex items-center gap-2 min-w-0">
-          <button
-            type="button"
-            id="historyOpenBtn"
-            aria-label="Mở thanh lịch sử hội thoại"
-            aria-expanded="false"
-            aria-controls="historyDrawer"
-            title="Mở lịch sử hội thoại"
-            class="lg:hidden inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.1] px-2.5 py-1.5 text-xs font-medium text-slate-200 transition active:scale-95 shrink-0"
-          >
-            <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <button type="button" id="historyOpenBtn" aria-label="Mở thanh lịch sử hội thoại" aria-expanded="false"
+            aria-controls="historyDrawer" title="Mở lịch sử hội thoại"
+            class="lg:hidden inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.1] px-2.5 py-1.5 text-xs font-medium text-slate-200 transition active:scale-95 shrink-0">
+            <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"
+              aria-hidden="true">
               <rect x="3" y="4" width="18" height="16" rx="3" />
               <path stroke-linecap="round" d="M9 4v16" />
             </svg>
-            <span id="historyCountBadge" class="hidden rounded-full bg-blue-500/20 px-1.5 text-[10px] font-semibold text-blue-300">0</span>
+            <span id="historyCountBadge"
+              class="hidden rounded-full bg-blue-500/20 px-1.5 text-[10px] font-semibold text-blue-300">0</span>
           </button>
 
-          <span id="activeConvTitle" class="text-xs sm:text-sm font-medium text-slate-300 truncate max-w-[48vw] sm:max-w-md">
+          <span id="activeConvTitle"
+            class="text-xs sm:text-sm font-medium text-slate-300 truncate max-w-[48vw] sm:max-w-md">
             TOS Assistant
           </span>
         </div>
 
         <div class="flex items-center gap-2 shrink-0">
-          <div class="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#1a1b1f] px-3 py-1 text-[11px] text-slate-300">
+          <div
+            class="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#1a1b1f] px-3 py-1 text-[11px] text-slate-300">
             <span id="statusDot" class="h-2 w-2 rounded-full bg-emerald-400"></span>
             <span id="statusText">Sẵn sàng</span>
           </div>
-          <button
-            type="button"
-            id="clearChatBtn"
-            aria-label="Cuộc trò chuyện mới"
-            title="Cuộc trò chuyện mới"
-            class="h-8 w-8 inline-flex items-center justify-center rounded-full border border-white/[0.08] bg-[#1a1b1f] hover:bg-white/[0.1] text-slate-300 hover:text-white transition active:scale-95"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
+          <button type="button" id="clearChatBtn" aria-label="Cuộc trò chuyện mới" title="Cuộc trò chuyện mới"
+            class="h-8 w-8 inline-flex items-center justify-center rounded-full border border-white/[0.08] bg-[#1a1b1f] hover:bg-white/[0.1] text-slate-300 hover:text-white transition active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"
+              aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
             </svg>
           </button>
         </div>
@@ -424,65 +296,97 @@
       <!-- Shared Composer Form (moves cleanly between Hero center & Bottom bar) -->
       <div id="composerUnit" class="w-full max-w-2xl mx-auto">
         <!-- Collapsible Quick Chips -->
-        <div id="quickChips" class="hidden no-scrollbar flex items-center justify-center gap-1.5 overflow-x-auto pb-2.5 flex-wrap">
-          <button type="button" data-q="Hôm nay học môn gì?" class="quick-chip rounded-full border border-white/[0.08] bg-[#1a1b1f] hover:bg-white/[0.09] px-3 py-1 text-xs text-slate-300 hover:text-white transition">Hôm nay học gì?</button>
-          <button type="button" data-q="Hôm nay âm lịch ngày bao nhiêu?" class="quick-chip rounded-full border border-white/[0.08] bg-[#1a1b1f] hover:bg-white/[0.09] px-3 py-1 text-xs text-slate-300 hover:text-white transition">Âm lịch hôm nay</button>
-          <button type="button" data-q="chi tiết về chương 1 sách học máy" class="quick-chip rounded-full border border-white/[0.08] bg-[#1a1b1f] hover:bg-white/[0.09] px-3 py-1 text-xs text-slate-300 hover:text-white transition">Chi tiết Chương 1 Học máy</button>
-          <button type="button" data-q="Cách xử lý dữ liệu khuyết thiếu trong Pandas" class="quick-chip rounded-full border border-white/[0.08] bg-[#1a1b1f] hover:bg-white/[0.09] px-3 py-1 text-xs text-slate-300 hover:text-white transition">Missing Data Pandas</button>
+        <div id="quickChips"
+          class="hidden no-scrollbar flex items-center justify-center gap-1.5 overflow-x-auto pb-2.5 flex-wrap">
+          <button type="button" data-q="Hôm nay học môn gì?"
+            class="quick-chip rounded-full border border-white/[0.08] bg-[#1a1b1f] hover:bg-white/[0.09] px-3 py-1 text-xs text-slate-300 hover:text-white transition">Hôm
+            nay học gì?</button>
+          <button type="button" data-q="Hôm nay âm lịch ngày bao nhiêu?"
+            class="quick-chip rounded-full border border-white/[0.08] bg-[#1a1b1f] hover:bg-white/[0.09] px-3 py-1 text-xs text-slate-300 hover:text-white transition">Âm
+            lịch hôm nay</button>
+          <button type="button" data-q="chi tiết về chương 1 sách học máy"
+            class="quick-chip rounded-full border border-white/[0.08] bg-[#1a1b1f] hover:bg-white/[0.09] px-3 py-1 text-xs text-slate-300 hover:text-white transition">Chi
+            tiết Chương 1 Học máy</button>
+          <button type="button" data-q="Cách xử lý dữ liệu khuyết thiếu trong Pandas"
+            class="quick-chip rounded-full border border-white/[0.08] bg-[#1a1b1f] hover:bg-white/[0.09] px-3 py-1 text-xs text-slate-300 hover:text-white transition">Missing
+            Data Pandas</button>
         </div>
 
-        <form id="askForm" class="flex items-end gap-2 rounded-[26px] border border-white/[0.09] bg-[#1b1c20] px-3 py-2 shadow-2xl shadow-black/50 focus-within:border-blue-400/50 transition">
-          <button
-            type="button"
-            id="toggleQuickChipsBtn"
-            aria-label="Hiện gợi ý nhanh"
-            title="Hiện gợi ý nhanh"
-            class="h-8 w-8 shrink-0 inline-flex items-center justify-center rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition mb-0.5"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+        <div id="ocrPreviewBar"
+          class="hidden mb-2 rounded-2xl border border-sky-400/25 bg-[#171920] px-3 py-2 text-xs text-slate-200 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <img id="ocrPreviewThumb" src="" alt="Xem trước ảnh OCR"
+                class="h-10 w-10 rounded-lg object-cover border border-white/[0.12] shrink-0 bg-[#0f1013]" />
+              <div class="min-w-0">
+                <div id="ocrPreviewName" class="font-medium text-slate-100 truncate">ảnh.png</div>
+                <div id="ocrPreviewStatus" class="text-[11px] text-sky-300">Đang nhận diện chữ...</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <select id="ocrModeSelect" aria-label="Chế độ OCR"
+                class="rounded-lg border border-white/[0.1] bg-[#0f1013] px-2 py-1 text-[11px] text-slate-200 focus:outline-none">
+                <option value="vi">Việt+Anh (chuẩn dấu)</option>
+                <option value="fast">Code/Anh (nhanh)</option>
+              </select>
+              <button type="button" id="ocrInsertTextBtn"
+                class="hidden rounded-full bg-white/[0.08] hover:bg-white/[0.15] px-2.5 py-1 text-[11px] text-slate-200 transition"
+                title="Chèn chữ đã đọc vào ô nhập câu hỏi">Chèn vào ô hỏi</button>
+              <button type="button" id="ocrClearBtn" aria-label="Xóa ảnh đính kèm"
+                class="h-6 w-6 inline-flex items-center justify-center rounded-full text-slate-400 hover:text-white hover:bg-white/[0.1] transition">✕</button>
+            </div>
+          </div>
+          <details id="ocrExtractedDetails" class="hidden">
+            <summary class="cursor-pointer select-none text-[11px] text-slate-400 hover:text-slate-200">Xem văn bản trích xuất từ ảnh</summary>
+            <pre id="ocrExtractedPreview"
+              class="mt-1.5 max-h-28 overflow-y-auto rounded-lg bg-[#0f1013] p-2 font-mono text-[11px] text-emerald-200 whitespace-pre-wrap"></pre>
+          </details>
+        </div>
+
+        <form id="askForm" data-stream-endpoint="/api/v1/ask/stream"
+          class="flex items-end gap-2 rounded-[26px] border border-white/[0.09] bg-[#1b1c20] px-3 py-2 shadow-2xl shadow-black/50 focus-within:border-blue-400/50 transition">
+          <button type="button" id="toggleQuickChipsBtn" aria-label="Hiện gợi ý nhanh" title="Hiện gợi ý nhanh"
+            class="h-8 w-8 shrink-0 inline-flex items-center justify-center rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition mb-0.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"
+              aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14" />
             </svg>
           </button>
+          <button type="button" id="ocrImageBtn" data-ocr-endpoint="/api/v1/ocr"
+            aria-label="Đính kèm ảnh hoặc dán Ctrl+V để OCR" title="Đính kèm ảnh hoặc dán Ctrl+V để OCR đọc chữ"
+            class="h-8 w-8 shrink-0 inline-flex items-center justify-center rounded-full text-slate-400 hover:text-sky-300 hover:bg-white/[0.08] transition mb-0.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"
+              aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="2.5" />
+              <circle cx="8.5" cy="10" r="1.5" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 16l-5-5L5 19" />
+            </svg>
+          </button>
+          <input id="ocrImageInput" type="file" accept=".png,.jpg,.jpeg,.webp,.bmp,image/*" class="hidden" />
 
           <label for="queryInput" class="sr-only">Nội dung câu hỏi gửi TOS</label>
-          <textarea
-            id="queryInput"
-            rows="1"
-            placeholder="Hỏi TOS"
-            autocomplete="off"
-            required
-            class="flex-1 max-h-36 resize-none bg-transparent py-1.5 px-1 text-[14px] text-slate-100 placeholder-slate-400 focus:outline-none leading-relaxed"
-          ></textarea>
+          <textarea id="queryInput" rows="1" placeholder="Hỏi TOS (có thể dán ảnh Ctrl+V để OCR)" autocomplete="off"
+            class="flex-1 max-h-36 resize-none bg-transparent py-1.5 px-1 text-[14px] text-slate-100 placeholder-slate-400 focus:outline-none leading-relaxed"></textarea>
 
           <div class="flex items-center gap-1.5 shrink-0 mb-0.5">
-            <button
-              type="button"
-              id="voiceMicBtn"
-              aria-pressed="false"
-              aria-label="Nhập giọng nói tiếng Việt"
+            <button type="button" id="voiceMicBtn" aria-pressed="false" aria-label="Nhập giọng nói tiếng Việt"
               title="Nói tiếng Việt để nhập câu hỏi"
-              class="h-8 w-8 inline-flex items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] hover:bg-white/[0.1] text-slate-300 hover:text-white transition"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a4 4 0 00-4 4v6a4 4 0 008 0V5a4 4 0 00-4-4zm7 10a7 7 0 01-14 0M12 18v4m-4 0h8" />
+              class="h-8 w-8 inline-flex items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] hover:bg-white/[0.1] text-slate-300 hover:text-white transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"
+                aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M12 1a4 4 0 00-4 4v6a4 4 0 008 0V5a4 4 0 00-4-4zm7 10a7 7 0 01-14 0M12 18v4m-4 0h8" />
               </svg>
             </button>
-            <button
-              type="button"
-              id="deepModeToggleBtn"
-              aria-pressed="false"
+            <button type="button" id="deepModeToggleBtn" aria-pressed="false"
               title="Chế độ Nhanh (<20ms). Bấm để chuyển sang chế độ Sâu (AI)"
-              class="inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1 text-[11px] font-medium text-emerald-300 transition"
-            >
+              class="inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1 text-[11px] font-medium text-emerald-300 transition">
               <span>⚡ Nhanh</span>
             </button>
-            <button
-              type="submit"
-              id="sendBtn"
-              aria-label="Gửi"
-              class="h-8 w-8 inline-flex items-center justify-center rounded-full bg-white/[0.1] hover:bg-blue-500 text-slate-100 disabled:opacity-35 transition active:scale-95"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
+            <button type="submit" id="sendBtn" aria-label="Gửi"
+              class="h-8 w-8 inline-flex items-center justify-center rounded-full bg-white/[0.1] hover:bg-blue-500 text-slate-100 disabled:opacity-35 transition active:scale-95">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"
+                aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 5l7 7-7 7" />
               </svg>
             </button>
@@ -491,10 +395,18 @@
 
         <!-- Mode Pills below Hero Composer (visible in hero state) -->
         <div id="heroModePills" class="mt-4 flex items-center justify-center gap-2 flex-wrap">
-          <button type="button" data-mode="chat" class="mode-pill rounded-full bg-white/[0.1] border border-white/[0.1] px-4 py-1.5 text-xs font-medium text-white transition">Cuộc trò chuyện</button>
-          <button type="button" data-mode="book" class="mode-pill rounded-full bg-transparent border border-transparent hover:bg-white/[0.06] px-4 py-1.5 text-xs font-medium text-slate-400 hover:text-slate-200 transition">Giáo trình</button>
-          <button type="button" data-mode="schedule" class="mode-pill rounded-full bg-transparent border border-transparent hover:bg-white/[0.06] px-4 py-1.5 text-xs font-medium text-slate-400 hover:text-slate-200 transition">Lịch học</button>
-          <button type="button" data-mode="calendar" class="mode-pill rounded-full bg-transparent border border-transparent hover:bg-white/[0.06] px-4 py-1.5 text-xs font-medium text-slate-400 hover:text-slate-200 transition">Âm lịch</button>
+          <button type="button" data-mode="chat"
+            class="mode-pill rounded-full bg-white/[0.1] border border-white/[0.1] px-4 py-1.5 text-xs font-medium text-white transition">Cuộc
+            trò chuyện</button>
+          <button type="button" data-mode="book"
+            class="mode-pill rounded-full bg-transparent border border-transparent hover:bg-white/[0.06] px-4 py-1.5 text-xs font-medium text-slate-400 hover:text-slate-200 transition">Giáo
+            trình</button>
+          <button type="button" data-mode="schedule"
+            class="mode-pill rounded-full bg-transparent border border-transparent hover:bg-white/[0.06] px-4 py-1.5 text-xs font-medium text-slate-400 hover:text-slate-200 transition">Lịch
+            học</button>
+          <button type="button" data-mode="calendar"
+            class="mode-pill rounded-full bg-transparent border border-transparent hover:bg-white/[0.06] px-4 py-1.5 text-xs font-medium text-slate-400 hover:text-slate-200 transition">Âm
+            lịch</button>
         </div>
       </div>
     </main>
@@ -504,49 +416,40 @@
   <dialog id="panelDialog" class="ModalPanel" closedby="any" aria-labelledby="panelDialogTitle">
     <div class="flex items-center justify-between px-5 py-3.5 border-b border-white/[0.08]">
       <h2 id="panelDialogTitle" class="text-sm font-semibold text-white">Thông tin</h2>
-      <button
-        type="button"
-        id="panelDialogCloseBtn"
-        aria-label="Đóng hộp thoại"
-        class="h-8 w-8 inline-flex items-center justify-center rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition"
-      >
+      <button type="button" id="panelDialogCloseBtn" aria-label="Đóng hộp thoại"
+        class="h-8 w-8 inline-flex items-center justify-center rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
         </svg>
       </button>
     </div>
-    <div id="panelDialogBody" class="chat-scroll p-5 overflow-y-auto max-h-[68dvh] text-sm text-slate-200 space-y-3"></div>
+    <div id="panelDialogBody" class="chat-scroll p-5 overflow-y-auto max-h-[68dvh] text-sm text-slate-200 space-y-3">
+    </div>
   </dialog>
 
   <!-- Inline Document / PDF Reader Modal -->
-  <dialog id="bookViewerDialog" class="ModalPanel BookViewerModal" closedby="any" aria-labelledby="bookViewerTitle">
+  <dialog id="bookViewerDialog" class="ModalPanel BookViewerModal" closedby="any"
+    data-citation-handler="openBookFromCitation" aria-labelledby="bookViewerTitle">
     <div class="shrink-0 flex items-center justify-between gap-3 px-5 py-3 border-b border-white/[0.08] bg-[#141518]">
       <div class="flex items-center gap-2.5 min-w-0">
-        <svg class="w-4 h-4 text-blue-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M6 4h11a1 1 0 011 1v14a1 1 0 01-1 1H6a2 2 0 01-2-2V6a2 2 0 012-2zm0 0v14" />
+        <svg class="w-4 h-4 text-blue-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9"
+          viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M6 4h11a1 1 0 011 1v14a1 1 0 01-1 1H6a2 2 0 01-2-2V6a2 2 0 012-2zm0 0v14" />
         </svg>
         <h2 id="bookViewerTitle" class="text-sm font-semibold text-white truncate">Đọc sách</h2>
       </div>
       <div class="flex items-center gap-2 shrink-0">
-        <a
-          id="bookViewerNewTabLink"
-          href="#"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="hidden rounded-full border border-white/[0.1] bg-white/[0.05] hover:bg-white/[0.1] px-3 py-1 text-xs font-medium text-slate-200 transition"
-        >Mở tab mới</a>
-        <button
-          type="button"
-          id="bookViewerAskBtn"
-          class="rounded-full bg-blue-600/80 hover:bg-blue-500 px-3 py-1 text-xs font-medium text-white transition"
-        >Hỏi TOS</button>
-        <button
-          type="button"
-          id="bookViewerCloseBtn"
-          aria-label="Đóng trình xem sách"
-          class="h-8 w-8 inline-flex items-center justify-center rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition"
-        >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+        <a id="bookViewerNewTabLink" href="#" target="_blank" rel="noopener noreferrer"
+          class="hidden rounded-full border border-white/[0.1] bg-white/[0.05] hover:bg-white/[0.1] px-3 py-1 text-xs font-medium text-slate-200 transition">Mở
+          tab mới</a>
+        <button type="button" id="bookViewerAskBtn"
+          class="rounded-full bg-blue-600/80 hover:bg-blue-500 px-3 py-1 text-xs font-medium text-white transition">Hỏi
+          TOS</button>
+        <button type="button" id="bookViewerCloseBtn" aria-label="Đóng trình xem sách"
+          class="h-8 w-8 inline-flex items-center justify-center rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"
+            aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
@@ -555,1282 +458,15 @@
     <div id="bookViewerBody" class="flex-1 min-h-0 bg-[#0f1013] relative overflow-hidden"></div>
   </dialog>
 
-  <script>
-    const API_KEY_STORAGE = "tos_api_key";
-    let API_KEY = localStorage.getItem(API_KEY_STORAGE) || "tos-secret-key-2026";
-    const DEVICE_NAME = "Web_Chat";
-    const CONV_STORAGE_KEY = "tos_active_conversation_id";
-
-    const mainWorkspace = document.getElementById("mainWorkspace");
-    const heroSection = document.getElementById("heroSection");
-    const heroComposerMount = document.getElementById("heroComposerMount");
-    const bottomComposerMount = document.getElementById("bottomComposerMount");
-    const chatScrollArea = document.getElementById("chatScrollArea");
-    const chatMessages = document.getElementById("chatMessages");
-    const composerUnit = document.getElementById("composerUnit");
-    const heroModePills = document.getElementById("heroModePills");
-    const quickChips = document.getElementById("quickChips");
-    const activeConvTitle = document.getElementById("activeConvTitle");
-
-    const queryInput = document.getElementById("queryInput");
-    const sendBtn = document.getElementById("sendBtn");
-    const statusText = document.getElementById("statusText");
-    const statusDot = document.getElementById("statusDot");
-    const askForm = document.getElementById("askForm");
-
-    const historyDrawer = document.getElementById("historyDrawer");
-    const historyScroller = historyDrawer.querySelector(".Drawer-scroller");
-    const historySheet = historyDrawer.querySelector(".Drawer-sheet");
-    const historyOpenBtn = document.getElementById("historyOpenBtn");
-    const historyCloseBtn = document.getElementById("historyCloseBtn");
-    const historyList = document.getElementById("historyList");
-    const historySearchInput = document.getElementById("historySearchInput");
-    const sidebarSearchWrap = document.getElementById("sidebarSearchWrap");
-    const historyCountBadge = document.getElementById("historyCountBadge");
-    const historyFooterCount = document.getElementById("historyFooterCount");
-    const sidebarBooksList = document.getElementById("sidebarBooksList");
-    const sidebarUserName = document.getElementById("sidebarUserName");
-    const userAvatarBadge = document.getElementById("userAvatarBadge");
-    const sidebarEngineTag = document.getElementById("sidebarEngineTag");
-    const deepModeToggleBtn = document.getElementById("deepModeToggleBtn");
-    const voiceMicBtn = document.getElementById("voiceMicBtn");
-
-    const panelDialog = document.getElementById("panelDialog");
-    const panelDialogTitle = document.getElementById("panelDialogTitle");
-    const panelDialogBody = document.getElementById("panelDialogBody");
-    const panelDialogCloseBtn = document.getElementById("panelDialogCloseBtn");
-
-    const bookViewerDialog = document.getElementById("bookViewerDialog");
-    const bookViewerTitle = document.getElementById("bookViewerTitle");
-    const bookViewerBody = document.getElementById("bookViewerBody");
-    const bookViewerNewTabLink = document.getElementById("bookViewerNewTabLink");
-    const bookViewerAskBtn = document.getElementById("bookViewerAskBtn");
-    const bookViewerCloseBtn = document.getElementById("bookViewerCloseBtn");
-    let activeViewerBook = null;
-
-    let activeConversationId = localStorage.getItem(CONV_STORAGE_KEY) || null;
-    if (activeConversationId === "__new__") activeConversationId = null;
-
-    let cachedConversations = [];
-    let cachedBooks = [];
-    let pendingDeleteConvId = null;
-    let pendingDeleteTimer = null;
-    let editingConvId = null;
-    let isDrawerOpening = false;
-    let searchDebounceTimer = null;
-    let inHeroMode = true;
-    let deepModeEnabled = false;
-
-    const desktopMedia = window.matchMedia("(min-width: 1024px)");
-
-    function apiHeaders(extra = {}) {
-      return { "X-API-Key": API_KEY, ...extra };
-    }
-
-    function escapeHtml(text) {
-      const div = document.createElement("div");
-      div.textContent = String(text ?? "");
-      return div.innerHTML;
-    }
-
-    function generateConversationId() {
-      if (window.crypto && typeof window.crypto.randomUUID === "function") {
-        return `conv_${window.crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
-      }
-      return `conv_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-    }
-
-    function setActiveConversationId(convId) {
-      activeConversationId = convId || null;
-      localStorage.setItem(CONV_STORAGE_KEY, activeConversationId || "__new__");
-    }
-
-    function setLayoutMode(isHero) {
-      inHeroMode = isHero;
-      if (isHero) {
-        heroSection.classList.remove("hidden");
-        chatScrollArea.classList.add("hidden");
-        heroModePills.classList.remove("hidden");
-        if (composerUnit.parentElement !== heroComposerMount) {
-          heroComposerMount.appendChild(composerUnit);
-        }
-        activeConvTitle.textContent = "TOS Assistant";
-      } else {
-        heroSection.classList.add("hidden");
-        chatScrollArea.classList.remove("hidden");
-        heroModePills.classList.add("hidden");
-        if (composerUnit.parentElement !== bottomComposerMount) {
-          bottomComposerMount.appendChild(composerUnit);
-        }
-      }
-    }
-
-    function formatInlineText(raw) {
-      const tokens = [];
-      let text = String(raw ?? "");
-
-      text = text.replace(/`([^`\n]+)`/g, (_, code) => {
-        const id = `@@CODE_${tokens.length}@@`;
-        tokens.push(`<code class="rounded bg-white/[0.08] border border-white/[0.1] px-1.5 py-0.5 font-mono text-[12px] text-sky-300">${escapeHtml(code)}</code>`);
-        return id;
-      });
-
-      text = text.replace(/(https?:\/\/[^\s"'<>()]+)/g, (url) => {
-        const id = `@@URL_${tokens.length}@@`;
-        const safeUrl = escapeHtml(url);
-        const label = url.includes("meet.google.com") ? `Mở Google Meet (${safeUrl})` : safeUrl;
-        tokens.push(`<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline decoration-sky-400/50 hover:text-sky-300 break-all">${label}</a>`);
-        return id;
-      });
-
-      text = text.replace(/\[([^\[\]\n]{4,160})\]/g, (full, inner) => {
-        if (!inner.includes(" - ") && !inner.includes("Trang ")) return full;
-        const id = `@@CIT_${tokens.length}@@`;
-        const safeCit = escapeHtml(inner).replace(/"/g, "&quot;");
-        tokens.push(`<button type="button" onclick="openBookFromCitation(this)" data-cit="${safeCit}" title="Bấm để mở đúng trang sách" class="inline-flex items-center gap-1 rounded-md bg-blue-500/15 hover:bg-blue-500/30 border border-blue-400/30 px-1.5 py-0.5 text-[11px] font-medium text-blue-200 align-baseline transition cursor-pointer">${escapeHtml(inner)}</button>`);
-        return id;
-      });
-
-      let html = escapeHtml(text);
-      html = html.replace(/(\(\d+\.\d+\))/g, '<span class="rounded bg-amber-500/15 border border-amber-400/25 px-1 py-0.5 font-mono text-[11px] text-amber-200">$1</span>');
-      html = html.replace(/(∑\([^)\n]+\)|\[Q1[^\n\]]+IQR[^\n\]]*\])/g, '<code class="rounded bg-emerald-500/10 border border-emerald-400/25 px-1.5 py-0.5 font-mono text-[12px] text-emerald-200">$1</code>');
-      html = html.replace(/\*\*([^*\n]+)\*\*/g, '<strong class="font-semibold text-white">$1</strong>');
-      html = html.replace(/@@(?:CODE|URL|CIT)_(\d+)@@/g, (_, idx) => tokens[Number(idx)] || "");
-      return html;
-    }
-
-    function formatReplyHtml(rawText) {
-      let cleaned = String(rawText ?? "")
-        .replace(/^\[(?:1-Step Tool|Memory Follow-up):\s*[^\]]+\]\s*/i, "")
-        .replace(/:\s+1\)\s+/g, ":\n1) ")
-        .replace(/;\s+(?=\d+\)\s+)/g, "\n");
-
-      const parts = cleaned.split(/(```[\s\S]*?```)/g);
-      return parts.map((part) => {
-        if (part.startsWith("```") && part.endsWith("```")) {
-          const inner = part.slice(3, -3);
-          const firstNl = inner.indexOf("\n");
-          const lang = firstNl > -1 ? inner.slice(0, firstNl).trim() : "";
-          const code = firstNl > -1 ? inner.slice(firstNl + 1) : inner;
-          const langLabel = escapeHtml(lang || "code");
-          const safeCode = escapeHtml(code.trimEnd());
-          return `
-            <div class="my-2.5 overflow-hidden rounded-xl border border-white/[0.08] bg-[#141518]">
-              <div class="flex items-center justify-between px-3 py-1.5 border-b border-white/[0.07] bg-white/[0.03] text-[11px] text-slate-400">
-                <span class="font-mono uppercase tracking-wider">${langLabel}</span>
-                <button type="button" onclick="copyText(this)" data-copy="${safeCode.replace(/"/g, "&quot;")}" class="hover:text-white transition">Sao chép</button>
-              </div>
-              <pre class="overflow-x-auto p-3 text-xs font-mono text-emerald-300 leading-relaxed"><code>${safeCode}</code></pre>
-            </div>`;
-        }
-        return `<div class="whitespace-pre-wrap leading-relaxed">${formatInlineText(part)}</div>`;
-      }).join("");
-    }
-
-    window.copyText = async function (btn) {
-      const text = btn.getAttribute("data-copy") || "";
-      try {
-        await navigator.clipboard.writeText(text);
-        const old = btn.textContent;
-        btn.textContent = "Đã chép";
-        setTimeout(() => { btn.textContent = old; }, 1400);
-      } catch (_) {}
-    };
-
-    const timeFmt = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit" });
-    function formatShortTime(isoStr) {
-      if (!isoStr) return "";
-      const dt = new Date(isoStr);
-      return Number.isNaN(dt.getTime()) ? "" : timeFmt.format(dt);
-    }
-
-    function setBusy(busy) {
-      sendBtn.disabled = busy;
-      statusText.textContent = busy ? "Đang xử lý..." : "Sẵn sàng";
-      statusDot.className = busy
-        ? "h-2 w-2 rounded-full bg-amber-400 animate-pulse"
-        : "h-2 w-2 rounded-full bg-emerald-400";
-    }
-
-    function appendTypingBubble() {
-      const wrapper = document.createElement("div");
-      wrapper.className = "flex items-start gap-3 msg-enter";
-      wrapper.innerHTML = `
-        <div class="shrink-0 mt-0.5 h-7 w-7 rounded-full bg-blue-500/15 border border-blue-400/25 flex items-center justify-center text-xs font-bold text-blue-300">✦</div>
-        <div class="rounded-2xl px-3 py-2 flex items-center gap-1.5">
-          <span class="h-2 w-2 rounded-full bg-blue-400 dot-1"></span>
-          <span class="h-2 w-2 rounded-full bg-blue-400 dot-2"></span>
-          <span class="h-2 w-2 rounded-full bg-blue-400 dot-3"></span>
-        </div>`;
-      chatMessages.appendChild(wrapper);
-      chatScrollArea.scrollTop = chatScrollArea.scrollHeight;
-      return wrapper;
-    }
-
-    function appendMessage(role, content, meta = null, scrollBottom = true) {
-      if (inHeroMode) setLayoutMode(false);
-
-      const wrapper = document.createElement("div");
-      if (role === "user") {
-        wrapper.className = "flex justify-end msg-enter";
-        wrapper.innerHTML = `
-          <div class="max-w-[82%] rounded-2xl rounded-tr-sm bg-[#282a2f] border border-white/[0.06] px-4 py-2.5 text-sm text-slate-100 whitespace-pre-wrap leading-relaxed">
-            ${escapeHtml(content)}
-          </div>`;
-      } else {
-        const isError = meta && meta.error;
-        const isMemory = String(content || "").startsWith("[Memory Follow-up:");
-        const toolLabel = meta && meta.tool_used ? escapeHtml(meta.tool_used) : "ReAct";
-        const memoryBadge = isMemory
-          ? `<span class="rounded bg-violet-500/15 border border-violet-400/25 px-1.5 py-0.5 text-[10px] text-violet-300">Memory</span>`
-          : "";
-        const latencyPart = meta && typeof meta.latency_ms === "number" && meta.latency_ms > 0
-          ? `<span>• ${meta.latency_ms} ms</span>`
-          : "";
-        const timePart = meta && meta.timestamp
-          ? `<span>• ${escapeHtml(formatShortTime(meta.timestamp))}</span>`
-          : "";
-        const safeRaw = escapeHtml(String(content ?? "").replace(/^\[(?:1-Step Tool|Memory Follow-up):\s*[^\]]+\]\s*/i, ""));
-        const metaLine =
-          meta && !isError
-            ? `<div class="mt-2 pt-1.5 border-t border-white/[0.06] flex items-center justify-between gap-3 text-[11px] text-slate-500">
-                 <div class="flex items-center gap-1.5 flex-wrap">
-                   <span class="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-slate-300">${toolLabel}</span>
-                   ${memoryBadge}
-                   ${latencyPart}
-                   ${timePart}
-                 </div>
-                 <button type="button" onclick="copyText(this)" data-copy="${safeRaw.replace(/"/g, "&quot;")}" class="text-[11px] text-slate-500 hover:text-slate-200 transition">Chép</button>
-               </div>`
-            : "";
-
-        wrapper.className = "flex items-start gap-3 msg-enter";
-        wrapper.innerHTML = `
-          <div class="shrink-0 mt-0.5 h-7 w-7 rounded-full bg-blue-500/15 border border-blue-400/25 flex items-center justify-center text-xs font-bold text-blue-300">✦</div>
-          <div class="flex-1 min-w-0 text-sm ${isError ? "text-rose-300 bg-rose-950/50 border border-rose-700/60 rounded-2xl px-4 py-3" : "text-slate-100 pt-0.5"}">
-            ${formatReplyHtml(content)}
-            ${metaLine}
-          </div>`;
-      }
-      chatMessages.appendChild(wrapper);
-      if (scrollBottom) {
-        chatScrollArea.scrollTop = chatScrollArea.scrollHeight;
-      }
-      return wrapper;
-    }
-
-    function createStreamingAssistantBubble() {
-      if (inHeroMode) setLayoutMode(false);
-      const wrapper = document.createElement("div");
-      wrapper.className = "flex items-start gap-3 msg-enter";
-      wrapper.innerHTML = `
-        <div class="shrink-0 mt-0.5 h-7 w-7 rounded-full bg-blue-500/15 border border-blue-400/25 flex items-center justify-center text-xs font-bold text-blue-300">✦</div>
-        <div class="flex-1 min-w-0 text-sm text-slate-100 pt-0.5">
-          <div data-stream-body></div>
-          <div data-stream-meta class="hidden mt-2 pt-1.5 border-t border-white/[0.06] flex items-center justify-between gap-3 text-[11px] text-slate-500"></div>
-        </div>`;
-      chatMessages.appendChild(wrapper);
-      const bodyEl = wrapper.querySelector("[data-stream-body]");
-      const metaEl = wrapper.querySelector("[data-stream-meta]");
-      let accText = "";
-      return {
-        appendDelta(chunk) {
-          accText += String(chunk || "");
-          bodyEl.innerHTML = formatReplyHtml(accText);
-          chatScrollArea.scrollTop = chatScrollArea.scrollHeight;
-        },
-        finalize(finalData) {
-          const finalText = String((finalData && finalData.reply) || accText);
-          bodyEl.innerHTML = formatReplyHtml(finalText);
-          const isMemory = finalText.startsWith("[Memory Follow-up:");
-          const toolLabel = finalData && finalData.tool_used ? escapeHtml(finalData.tool_used) : "ReAct";
-          const memoryBadge = isMemory
-            ? `<span class="rounded bg-violet-500/15 border border-violet-400/25 px-1.5 py-0.5 text-[10px] text-violet-300">Memory</span>`
-            : "";
-          const latencyPart =
-            finalData && typeof finalData.latency_ms === "number" && finalData.latency_ms > 0
-              ? `<span>• ${finalData.latency_ms} ms</span>`
-              : "";
-          const timePart = `<span>• ${escapeHtml(formatShortTime(new Date().toISOString()))}</span>`;
-          const safeRaw = escapeHtml(finalText.replace(/^\[(?:1-Step Tool|Memory Follow-up):\s*[^\]]+\]\s*/i, ""));
-          metaEl.innerHTML = `
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-slate-300">${toolLabel}</span>
-              ${memoryBadge}
-              ${latencyPart}
-              ${timePart}
-            </div>
-            <button type="button" onclick="copyText(this)" data-copy="${safeRaw.replace(/"/g, "&quot;")}" class="text-[11px] text-slate-500 hover:text-slate-200 transition">Chép</button>`;
-          metaEl.classList.remove("hidden");
-          chatScrollArea.scrollTop = chatScrollArea.scrollHeight;
-        },
-        remove() {
-          wrapper.remove();
-        },
-      };
-    }
-
-    function updateHistoryCountUi(count) {
-      historyFooterCount.textContent = `${count}`;
-      if (count > 0 && !desktopMedia.matches) {
-        historyCountBadge.textContent = String(count);
-        historyCountBadge.classList.remove("hidden");
-      } else {
-        historyCountBadge.classList.add("hidden");
-      }
-    }
-
-    function renderConversationList(conversations) {
-      historyList.innerHTML = "";
-      if (!conversations || conversations.length === 0) {
-        historyList.innerHTML = `<div class="px-3 py-4 text-xs text-slate-500">Chưa có cuộc trò chuyện nào.</div>`;
-        return;
-      }
-
-      for (const conv of conversations) {
-        const isActive = conv.conversation_id === activeConversationId;
-        const isConfirming = conv.conversation_id === pendingDeleteConvId;
-
-        const row = document.createElement("div");
-        row.className = isActive
-          ? "group flex items-center gap-1 rounded-xl bg-white/[0.1] px-2.5 py-1.5 text-white transition"
-          : "group flex items-center gap-1 rounded-xl hover:bg-white/[0.06] px-2.5 py-1.5 text-slate-300 hover:text-white transition";
-
-        if (editingConvId === conv.conversation_id) {
-          const inp = document.createElement("input");
-          inp.type = "text";
-          inp.value = conv.title || "";
-          inp.className = "flex-1 min-w-0 rounded-lg border border-blue-400/60 bg-[#0f1013] px-2 py-0.5 text-xs text-white focus:outline-none";
-          const commitRename = async () => {
-            const nextTitle = inp.value.trim();
-            editingConvId = null;
-            if (nextTitle && nextTitle !== conv.title) {
-              await renameConversation(conv.conversation_id, nextTitle);
-            } else {
-              renderConversationList(cachedConversations);
-            }
-          };
-          inp.addEventListener("keydown", (ev) => {
-            if (ev.key === "Enter") {
-              ev.preventDefault();
-              commitRename();
-            } else if (ev.key === "Escape") {
-              editingConvId = null;
-              renderConversationList(cachedConversations);
-            }
-          });
-          inp.addEventListener("blur", commitRename);
-          row.appendChild(inp);
-          historyList.appendChild(row);
-          setTimeout(() => { inp.focus(); inp.select(); }, 0);
-          continue;
-        }
-
-        const openBtn = document.createElement("button");
-        openBtn.type = "button";
-        openBtn.className = "flex-1 min-w-0 text-left text-[13px] truncate py-0.5";
-        openBtn.title = conv.title || "Cuộc hội thoại";
-        openBtn.textContent = conv.title || "Cuộc hội thoại";
-        openBtn.addEventListener("click", () => loadConversation(conv.conversation_id));
-
-        const renameBtn = document.createElement("button");
-        renameBtn.type = "button";
-        renameBtn.setAttribute("aria-label", `Đổi tên hội thoại ${conv.title || ""}`);
-        renameBtn.title = "Đổi tên";
-        renameBtn.className = "shrink-0 h-6 w-6 inline-flex items-center justify-center rounded-md text-slate-500 hover:text-slate-200 hover:bg-white/[0.08] opacity-0 group-hover:opacity-100 focus:opacity-100 transition";
-        renameBtn.innerHTML = `<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487z" /></svg>`;
-        renameBtn.addEventListener("click", (ev) => {
-          ev.stopPropagation();
-          editingConvId = conv.conversation_id;
-          renderConversationList(cachedConversations);
-        });
-
-        const pinBtn = document.createElement("button");
-        pinBtn.type = "button";
-        pinBtn.setAttribute("aria-label", conv.pinned ? "Bỏ ghim hội thoại" : "Ghim hội thoại");
-        pinBtn.title = conv.pinned ? "Bỏ ghim" : "Ghim lên đầu";
-        pinBtn.className = conv.pinned
-          ? "shrink-0 h-6 w-6 inline-flex items-center justify-center rounded-md text-blue-400 hover:bg-white/[0.08] transition"
-          : "shrink-0 h-6 w-6 inline-flex items-center justify-center rounded-md text-slate-500 hover:text-slate-200 hover:bg-white/[0.08] opacity-0 group-hover:opacity-100 focus:opacity-100 transition";
-        pinBtn.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="${conv.pinned ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16 3l5 5-3 3-1 6-4-4-5 5-2-2 5-5-4-4 6-1 3-3z" /></svg>`;
-        pinBtn.addEventListener("click", (ev) => {
-          ev.stopPropagation();
-          togglePin(conv.conversation_id);
-        });
-
-        const delBtn = document.createElement("button");
-        delBtn.type = "button";
-        delBtn.setAttribute("aria-label", `Xóa hội thoại ${conv.title || ""}`);
-        delBtn.className = isConfirming
-          ? "shrink-0 rounded-md bg-rose-600/90 hover:bg-rose-500 px-1.5 py-0.5 text-[10px] font-medium text-white transition"
-          : "shrink-0 h-6 w-6 inline-flex items-center justify-center rounded-md text-slate-500 hover:text-rose-400 hover:bg-white/[0.08] opacity-0 group-hover:opacity-100 focus:opacity-100 transition";
-        delBtn.innerHTML = isConfirming
-          ? "Xóa?"
-          : `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>`;
-        delBtn.addEventListener("click", (ev) => {
-          ev.stopPropagation();
-          handleDeleteClick(conv.conversation_id);
-        });
-
-        row.appendChild(openBtn);
-        row.appendChild(renameBtn);
-        row.appendChild(pinBtn);
-        row.appendChild(delBtn);
-        historyList.appendChild(row);
-      }
-    }
-
-    function renderSidebarBooks(books) {
-      cachedBooks = Array.isArray(books) ? books : [];
-      if (!cachedBooks.length) {
-        sidebarBooksList.innerHTML = `<div class="px-3 py-1.5 text-xs text-slate-500">Chưa có giáo trình nào.</div>`;
-        return;
-      }
-      sidebarBooksList.innerHTML = "";
-      for (const b of cachedBooks) {
-        const title = b.book_title || b.file_name || "Sách";
-        const row = document.createElement("div");
-        row.className = "group flex items-center gap-1 rounded-xl hover:bg-white/[0.06] px-2.5 py-1 text-[13px] text-slate-300 hover:text-white transition";
-
-        const askBtn = document.createElement("button");
-        askBtn.type = "button";
-        askBtn.className = "flex-1 min-w-0 flex items-center gap-2.5 text-left py-0.5";
-        askBtn.innerHTML = `
-          <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 4h11a1 1 0 011 1v14a1 1 0 01-1 1H6a2 2 0 01-2-2V6a2 2 0 012-2zm0 0v14" />
-          </svg>
-          <span class="truncate flex-1">${escapeHtml(title)}</span>`;
-        askBtn.addEventListener("click", () => {
-          const prompt = title.toLowerCase().includes("hoc may")
-            ? "chi tiết về chương 1 sách học máy"
-            : `Trong sách "${title}" trình bày nội dung chính nào?`;
-          if (!desktopMedia.matches) closeDrawer();
-          sendQuery(prompt);
-        });
-
-        const viewBtn = document.createElement("button");
-        viewBtn.type = "button";
-        viewBtn.setAttribute("aria-label", `Xem sách ${title}`);
-        viewBtn.title = "Mở đọc sách";
-        viewBtn.className = "shrink-0 h-6 w-6 inline-flex items-center justify-center rounded-md text-slate-400 hover:text-blue-300 hover:bg-white/[0.08] opacity-75 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition";
-        viewBtn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.75-6.75 9.75-6.75S21.75 12 21.75 12s-3.75 6.75-9.75 6.75S2.25 12 2.25 12z" /><circle cx="12" cy="12" r="2.75" /></svg>`;
-        viewBtn.addEventListener("click", (ev) => {
-          ev.stopPropagation();
-          openBookViewer(b.file_name, title);
-        });
-
-        row.appendChild(askBtn);
-        row.appendChild(viewBtn);
-        sidebarBooksList.appendChild(row);
-      }
-    }
-
-    async function loadSidebarMetadata() {
-      try {
-        const [booksRes, memRes, healthRes] = await Promise.all([
-          fetch("/api/v1/books", { headers: apiHeaders() }),
-          fetch("/api/v1/memory", { headers: apiHeaders() }),
-          fetch("/api/v1/health"),
-        ]);
-        if (booksRes.ok) {
-          renderSidebarBooks(await booksRes.json());
-        }
-        if (memRes.ok) {
-          const memData = await memRes.json();
-          const ltms = Array.isArray(memData.long_term_memories) ? memData.long_term_memories : [];
-          const nameFact = ltms.find((m) => m.fact_key === "user_name");
-          if (nameFact && nameFact.fact_text) {
-            const cleanName = nameFact.fact_text.replace(/^Tên của bạn là\s*/i, "").trim();
-            if (cleanName) {
-              sidebarUserName.textContent = cleanName;
-              userAvatarBadge.textContent = cleanName.split(/\s+/).at(-1)[0].toUpperCase();
-            }
-          }
-        }
-        if (healthRes.ok) {
-          const h = await healthRes.json();
-          sidebarEngineTag.textContent = `${h.consolidated_tools_count || 0} tools • ${h.model_name || "Local"}`;
-        }
-      } catch (_) {}
-    }
-
-    async function loadConversationsList(search = "") {
-      try {
-        const params = new URLSearchParams({ device_name: DEVICE_NAME, limit: "60" });
-        if (search.trim()) params.set("search", search.trim());
-        const res = await fetch(`/api/v1/conversations?${params.toString()}`, { headers: apiHeaders() });
-        if (!res.ok) return [];
-        const data = await res.json();
-        const items = Array.isArray(data.conversations) ? data.conversations : [];
-        if (!search.trim()) {
-          cachedConversations = items;
-          updateHistoryCountUi(items.length);
-        }
-        renderConversationList(items);
-        return items;
-      } catch (_) {
-        return [];
-      }
-    }
-
-    async function loadConversation(convId, shouldCloseDrawer = true) {
-      try {
-        const res = await fetch(`/api/v1/conversations/${encodeURIComponent(convId)}`, { headers: apiHeaders() });
-        if (!res.ok) return false;
-        const conv = await res.json();
-        setActiveConversationId(conv.conversation_id);
-
-        chatMessages.innerHTML = "";
-        setLayoutMode(false);
-        activeConvTitle.textContent = conv.title || "Cuộc hội thoại";
-
-        const msgs = Array.isArray(conv.messages) ? conv.messages : [];
-        for (const m of msgs) {
-          appendMessage("user", m.query, null, false);
-          appendMessage(
-            "assistant",
-            m.reply,
-            {
-              tool_used: m.tool_used || (m.mode === "react_reasoning" ? "ReAct" : "consolidated_tool"),
-              latency_ms: m.latency_ms,
-              timestamp: m.timestamp,
-            },
-            false
-          );
-        }
-        chatScrollArea.scrollTop = chatScrollArea.scrollHeight;
-        renderConversationList(cachedConversations);
-        if (shouldCloseDrawer && !desktopMedia.matches) closeDrawer();
-        return true;
-      } catch (_) {
-        return false;
-      }
-    }
-
-    async function renameConversation(convId, title) {
-      try {
-        const res = await fetch(`/api/v1/conversations/${encodeURIComponent(convId)}`, {
-          method: "PATCH",
-          headers: apiHeaders({ "Content-Type": "application/json" }),
-          body: JSON.stringify({ title }),
-        });
-        if (res.ok) {
-          if (activeConversationId === convId) activeConvTitle.textContent = title;
-          await loadConversationsList(historySearchInput.value || "");
-        }
-      } catch (_) {}
-    }
-
-    async function togglePin(convId) {
-      try {
-        const res = await fetch(`/api/v1/conversations/${encodeURIComponent(convId)}/pin`, {
-          method: "PATCH",
-          headers: apiHeaders(),
-        });
-        if (res.ok) {
-          await loadConversationsList(historySearchInput.value || "");
-        }
-      } catch (_) {}
-    }
-
-    async function handleDeleteClick(convId) {
-      if (pendingDeleteConvId !== convId) {
-        pendingDeleteConvId = convId;
-        clearTimeout(pendingDeleteTimer);
-        pendingDeleteTimer = setTimeout(() => {
-          pendingDeleteConvId = null;
-          renderConversationList(cachedConversations);
-        }, 3000);
-        renderConversationList(cachedConversations);
-        return;
-      }
-      clearTimeout(pendingDeleteTimer);
-      pendingDeleteConvId = null;
-      try {
-        const res = await fetch(`/api/v1/conversations/${encodeURIComponent(convId)}`, {
-          method: "DELETE",
-          headers: apiHeaders(),
-        });
-        if (res.ok) {
-          if (activeConversationId === convId) {
-            startNewConversation(false);
-          }
-          await loadConversationsList(historySearchInput.value || "");
-        }
-      } catch (_) {}
-    }
-
-    function startNewConversation(shouldCloseMobile = false) {
-      setActiveConversationId(null);
-      chatMessages.innerHTML = "";
-      setLayoutMode(true);
-      renderConversationList(cachedConversations);
-      if (shouldCloseMobile && !desktopMedia.matches) closeDrawer();
-      queryInput.focus();
-    }
-
-    /* Navigation Drawer & Persistent Sidebar Hybrid Logic (per modern-web-guidance) */
-    function syncDrawerRole() {
-      if (desktopMedia.matches) {
-        if (historyDrawer.matches(":popover-open")) {
-          historyDrawer.hidePopover();
-        }
-        historyDrawer.removeAttribute("role");
-        historyDrawer.removeAttribute("aria-modal");
-        mainWorkspace.inert = false;
-        const expanded = !document.body.classList.contains("sidebar-collapsed");
-        historyOpenBtn.setAttribute("aria-expanded", String(expanded));
-      } else {
-        historyDrawer.setAttribute("role", "dialog");
-        historyOpenBtn.setAttribute("aria-expanded", String(historyDrawer.matches(":popover-open")));
-      }
-      updateHistoryCountUi(cachedConversations.length);
-    }
-
-    async function openDrawer() {
-      if (desktopMedia.matches) {
-        document.body.classList.remove("sidebar-collapsed");
-        historyOpenBtn.setAttribute("aria-expanded", "true");
-        return;
-      }
-      if (historyDrawer.matches(":popover-open")) return;
-      isDrawerOpening = true;
-      historyDrawer.showPopover();
-      mainWorkspace.inert = true;
-      historyDrawer.setAttribute("aria-modal", "true");
-
-      if (!CSS.supports("scroll-initial-target", "nearest")) {
-        historyScroller.scrollTo({ left: historyScroller.offsetWidth, behavior: "instant" });
-        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      }
-      historyScroller.scrollTo({ left: 0, behavior: "auto" });
-      setTimeout(() => { isDrawerOpening = false; }, 450);
-    }
-
-    function closeDrawer() {
-      if (desktopMedia.matches) {
-        document.body.classList.add("sidebar-collapsed");
-        historyOpenBtn.setAttribute("aria-expanded", "false");
-        return;
-      }
-      if (!historyDrawer.matches(":popover-open")) return;
-      isDrawerOpening = false;
-      historyScroller.scrollTo({ left: historyScroller.offsetWidth, behavior: "auto" });
-    }
-
-    function onDrawerClosed() {
-      if (desktopMedia.matches) return;
-      if (!historyDrawer.hasAttribute("aria-modal")) return;
-      if (historyDrawer.matches(":popover-open")) {
-        historyDrawer.hidePopover();
-      }
-      mainWorkspace.inert = false;
-      historyDrawer.removeAttribute("aria-modal");
-      historyOpenBtn.setAttribute("aria-expanded", "false");
-      historyOpenBtn.focus();
-    }
-
-    const visibleThreshold = 1 / Math.max(window.innerWidth, 1);
-    const drawerObserver = new IntersectionObserver(
-      (entries) => {
-        if (desktopMedia.matches) return;
-        const entry = entries.at(-1);
-        if (!entry) return;
-        if (entry.intersectionRatio === 1) {
-          isDrawerOpening = false;
-          historyOpenBtn.setAttribute("aria-expanded", "true");
-        } else if (entry.intersectionRatio < visibleThreshold && !isDrawerOpening) {
-          onDrawerClosed();
-        }
-      },
-      { root: historyDrawer, threshold: [visibleThreshold, 1] }
-    );
-    drawerObserver.observe(historySheet);
-
-    if (!CSS.supports("animation-timeline: scroll()")) {
-      historyScroller.addEventListener("scroll", () => {
-        if (desktopMedia.matches) return;
-        const width = historySheet.offsetWidth || 1;
-        const ratio = Math.max(0, Math.min(1, 1 - historyScroller.scrollLeft / width));
-        historyDrawer.style.setProperty("--drawer-backdrop", String(ratio));
-      });
-    }
-
-    desktopMedia.addEventListener("change", syncDrawerRole);
-    syncDrawerRole();
-
-    historyOpenBtn.addEventListener("click", () => {
-      if (desktopMedia.matches) {
-        const collapsed = document.body.classList.toggle("sidebar-collapsed");
-        historyOpenBtn.setAttribute("aria-expanded", String(!collapsed));
-      } else {
-        openDrawer();
-      }
-    });
-    historyCloseBtn.addEventListener("click", closeDrawer);
-    historyDrawer.addEventListener("click", (event) => {
-      if (!desktopMedia.matches && !historySheet.contains(event.target)) {
-        closeDrawer();
-      }
-    });
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && !desktopMedia.matches && historyDrawer.matches(":popover-open")) {
-        closeDrawer();
-      }
-    });
-
-    /* Light-dismiss fallback for <dialog closedby="any"> */
-    function bindDialogLightDismiss(dlg) {
-      if ("closedBy" in HTMLDialogElement.prototype) return;
-      dlg.addEventListener("click", (event) => {
-        if (event.target !== dlg) return;
-        const rect = dlg.getBoundingClientRect();
-        const inside =
-          rect.top <= event.clientY &&
-          event.clientY <= rect.top + rect.height &&
-          rect.left <= event.clientX &&
-          event.clientX <= rect.left + rect.width;
-        if (!inside) dlg.close();
-      });
-    }
-    bindDialogLightDismiss(panelDialog);
-    bindDialogLightDismiss(bookViewerDialog);
-    panelDialogCloseBtn.addEventListener("click", () => panelDialog.close());
-    bookViewerCloseBtn.addEventListener("click", () => bookViewerDialog.close());
-    bookViewerAskBtn.addEventListener("click", () => {
-      if (!activeViewerBook) return;
-      const t = activeViewerBook.title;
-      bookViewerDialog.close();
-      askFromModal(t);
-    });
-
-    function openPanelModal(title, html) {
-      panelDialogTitle.textContent = title;
-      panelDialogBody.innerHTML = html;
-      panelDialog.showModal();
-    }
-
-    async function openBookViewer(fileName, bookTitle, targetPage = 1) {
-      if (!fileName) return;
-      if (panelDialog.open) panelDialog.close();
-      if (!desktopMedia.matches) closeDrawer();
-
-      const pageNum = Math.max(1, Number(targetPage) || 1);
-      activeViewerBook = { fileName, title: bookTitle || fileName };
-      bookViewerTitle.textContent = pageNum > 1 ? `${bookTitle || fileName} (Trang ${pageNum})` : (bookTitle || fileName);
-      bookViewerNewTabLink.classList.add("hidden");
-      bookViewerBody.innerHTML = `<div class="h-full flex items-center justify-center text-sm text-slate-400">Đang mở tài liệu...</div>`;
-      bookViewerDialog.showModal();
-
-      const ext = String(fileName).toLowerCase().split(".").pop();
-      const fileStreamUrl = `/api/v1/books/${encodeURIComponent(fileName)}/file?api_key=${encodeURIComponent(API_KEY)}`;
-
-      if (ext === "pdf") {
-        const pdfUrl = `${fileStreamUrl}#page=${pageNum}&view=FitH`;
-        bookViewerNewTabLink.href = pdfUrl;
-        bookViewerNewTabLink.removeAttribute("download");
-        bookViewerNewTabLink.classList.remove("hidden");
-        bookViewerBody.innerHTML = `<iframe src="${pdfUrl}" title="${escapeHtml(bookTitle || fileName)}" class="w-full h-full border-0 bg-[#1a1b1f]"></iframe>`;
-        return;
-      }
-
-      if (ext === "txt" || ext === "md") {
-        try {
-          const res = await fetch(`/api/v1/books/${encodeURIComponent(fileName)}/file`, { headers: apiHeaders() });
-          if (!res.ok) {
-            const err = await res.json().catch(() => ({}));
-            bookViewerBody.innerHTML = `<div class="p-6 text-sm text-rose-300">Không thể tải sách: ${escapeHtml(err.detail || `HTTP ${res.status}`)}</div>`;
-            return;
-          }
-          const text = await res.text();
-          bookViewerBody.innerHTML = `<pre class="chat-scroll h-full overflow-y-auto p-5 text-xs sm:text-sm font-mono text-slate-200 whitespace-pre-wrap leading-relaxed">${escapeHtml(text)}</pre>`;
-        } catch (e) {
-          bookViewerBody.innerHTML = `<div class="p-6 text-sm text-rose-300">Lỗi khi tải sách: ${escapeHtml(e.message)}</div>`;
-        }
-        return;
-      }
-
-      bookViewerNewTabLink.href = fileStreamUrl;
-      bookViewerNewTabLink.setAttribute("download", fileName);
-      bookViewerNewTabLink.classList.remove("hidden");
-      bookViewerBody.innerHTML = `
-        <div class="h-full flex flex-col items-center justify-center p-6 text-center space-y-4">
-          <p class="text-sm text-slate-300">Định dạng <code>.${escapeHtml(ext)}</code> không hỗ trợ xem trực tiếp trong khung trình duyệt.</p>
-          <a href="${fileStreamUrl}" download="${escapeHtml(fileName)}" class="rounded-full bg-blue-600 hover:bg-blue-500 px-4 py-2 text-xs font-medium text-white transition">Tải về / Mở bằng ứng dụng ngoài</a>
-        </div>`;
-    }
-    window.openBookViewer = openBookViewer;
-
-    window.openBookFromCitation = async function (btn) {
-      const cit = btn.getAttribute("data-cit") || "";
-      if (!cachedBooks.length) {
-        await loadSidebarMetadata();
-      }
-      const bookHead = cit.split(" - ")[0].trim().toLowerCase();
-      const pageMatch = cit.match(/Trang\s+(\d+)/i);
-      const pageNum = pageMatch ? Number(pageMatch[1]) : 1;
-      const foundBook =
-        cachedBooks.find((b) => {
-          const t = String(b.book_title || "").toLowerCase();
-          const f = String(b.file_name || "").toLowerCase();
-          return (t && (t.includes(bookHead) || bookHead.includes(t))) || (f && f.includes(bookHead));
-        }) || cachedBooks[0];
-      if (foundBook) {
-        await openBookViewer(foundBook.file_name, foundBook.book_title || foundBook.file_name, pageNum);
-      }
-    };
-
-    async function renderBooksPanelModal() {
-      await loadSidebarMetadata();
-      const uploadBar = `
-        <div class="flex items-center justify-between gap-2 pb-2 border-b border-white/[0.08]">
-          <span class="text-xs text-slate-400">Hỗ trợ PDF, DOCX, TXT, MD, EPUB</span>
-          <label class="cursor-pointer rounded-full bg-indigo-600/85 hover:bg-indigo-500 px-3 py-1 text-xs font-medium text-white transition">
-            + Tải sách mới
-            <input id="bookUploadInput" type="file" accept=".pdf,.docx,.txt,.md,.epub" class="hidden" onchange="handleBookUpload(this)" />
-          </label>
-        </div>
-        <div id="bookUploadStatus" class="hidden text-xs text-blue-300">Đang tải lên và lập chỉ mục...</div>`;
-      const rows = cachedBooks.length
-        ? cachedBooks.map((b) => {
-            const safeFile = JSON.stringify(b.file_name || "").replace(/"/g, "&quot;");
-            const safeTitle = JSON.stringify(b.book_title || b.file_name || "").replace(/"/g, "&quot;");
-            return `
-            <div class="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div class="min-w-0">
-                <div class="font-medium text-white truncate">${escapeHtml(b.book_title || b.file_name)}</div>
-                <div class="text-xs text-slate-400 mt-0.5 break-all">${escapeHtml(b.file_name)} • ${b.total_sections || 0} trang/mục • ${b.total_chunks || 0} đoạn chỉ mục</div>
-              </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <button type="button" onclick="openBookViewer(${safeFile}, ${safeTitle})" class="rounded-full bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/30 px-3 py-1 text-xs font-medium text-emerald-200 transition">Xem sách</button>
-                <button type="button" onclick="askFromModal(${safeTitle})" class="rounded-full bg-blue-500/20 hover:bg-blue-500/35 px-3 py-1 text-xs font-medium text-blue-200 transition">Hỏi ngay</button>
-              </div>
-            </div>`;
-          }).join("")
-        : `<p class="text-slate-400">Chưa có tài liệu nào trong thư mục data/books/.</p>`;
-      openPanelModal("Thư viện giáo trình cục bộ", uploadBar + rows);
-    }
-
-    window.handleBookUpload = async function (input) {
-      const file = input && input.files && input.files[0];
-      if (!file) return;
-      const statusEl = document.getElementById("bookUploadStatus");
-      if (statusEl) {
-        statusEl.classList.remove("hidden");
-        statusEl.textContent = `Đang tải "${file.name}" và lập chỉ mục...`;
-      }
-      const fd = new FormData();
-      fd.append("file", file);
-      try {
-        const res = await fetch("/api/v1/books/upload", {
-          method: "POST",
-          headers: apiHeaders(),
-          body: fd,
-        });
-        if (res.ok) {
-          await renderBooksPanelModal();
-        } else if (statusEl) {
-          const err = await res.json().catch(() => ({}));
-          statusEl.className = "text-xs text-rose-300";
-          statusEl.textContent = err.detail || `Upload thất bại (HTTP ${res.status})`;
-        }
-      } catch (e) {
-        if (statusEl) {
-          statusEl.className = "text-xs text-rose-300";
-          statusEl.textContent = `Lỗi tải lên: ${e.message}`;
-        }
-      }
-    };
-
-    document.getElementById("openBooksPanelBtn").addEventListener("click", renderBooksPanelModal);
-
-    window.askFromModal = function (title) {
-      panelDialog.close();
-      if (!desktopMedia.matches) closeDrawer();
-      const q = String(title).toLowerCase().includes("hoc may")
-        ? "chi tiết về chương 1 sách học máy"
-        : `Tóm tắt toàn bộ quyển sách "${title}"`;
-      sendQuery(q);
-    };
-
-    async function renderMemoriesPanelModal() {
-      const res = await fetch("/api/v1/memory", { headers: apiHeaders() });
-      const data = res.ok ? await res.json() : { long_term_memories: [] };
-      const ltms = data.long_term_memories || [];
-      const addForm = `
-        <form onsubmit="addLongTermMemoryFromModal(event)" class="flex items-center gap-2 pb-2 border-b border-white/[0.08]">
-          <label for="newLtmInput" class="sr-only">Thêm ghi nhớ mới</label>
-          <input id="newLtmInput" type="text" required placeholder="VD: Thứ 6 kiểm tra giữa kỳ môn Học máy..." class="flex-1 rounded-xl border border-white/[0.1] bg-[#0f1013] px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-400/60" />
-          <button type="submit" class="shrink-0 rounded-xl bg-blue-600 hover:bg-blue-500 px-3 py-1.5 text-xs font-medium text-white transition">Thêm</button>
-        </form>`;
-      const rows = ltms.length
-        ? ltms.map((m) => `
-            <div class="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3 flex items-start justify-between gap-3">
-              <div class="min-w-0">
-                <div class="text-[11px] uppercase tracking-wider text-blue-300 mb-1">${escapeHtml(m.category || "note")}</div>
-                <div class="text-slate-100 break-words">${escapeHtml(m.fact_text)}</div>
-              </div>
-              <button type="button" onclick="deleteLongTermMemoryItem(${Number(m.id)})" title="Xóa ghi nhớ này" class="shrink-0 rounded-lg border border-white/[0.08] hover:border-rose-500/60 hover:bg-rose-500/15 px-2 py-1 text-[11px] text-slate-400 hover:text-rose-300 transition">Xóa</button>
-            </div>`).join("")
-        : `<p class="text-slate-400">Chưa có ghi nhớ dài hạn nào.</p>`;
-      openPanelModal("Bộ nhớ dài hạn (SQLite)", addForm + rows);
-    }
-
-    window.addLongTermMemoryFromModal = async function (ev) {
-      ev.preventDefault();
-      const inp = document.getElementById("newLtmInput");
-      const val = inp ? inp.value.trim() : "";
-      if (!val) return;
-      const res = await fetch("/api/v1/memory/long-term", {
-        method: "POST",
-        headers: apiHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify({ fact_text: val, category: "note", device_name: DEVICE_NAME }),
-      });
-      if (res.ok) {
-        await renderMemoriesPanelModal();
-      }
-    };
-
-    window.deleteLongTermMemoryItem = async function (memId) {
-      const res = await fetch(`/api/v1/memory/long-term/${Number(memId)}`, {
-        method: "DELETE",
-        headers: apiHeaders(),
-      });
-      if (res.ok) {
-        await renderMemoriesPanelModal();
-      }
-    };
-
-    document.getElementById("openMemoriesPanelBtn").addEventListener("click", renderMemoriesPanelModal);
-
-    async function renderBriefingPanelModal() {
-      if (!desktopMedia.matches) closeDrawer();
-      openPanelModal("Điểm tin học tập hôm nay", `<div class="text-xs text-slate-400">Đang tổng hợp lịch học & ghi nhớ...</div>`);
-      try {
-        const res = await fetch("/api/v1/briefing", { headers: apiHeaders() });
-        if (!res.ok) {
-          panelDialogBody.innerHTML = `<div class="text-xs text-rose-300">Không thể tải điểm tin (HTTP ${res.status}).</div>`;
-          return;
-        }
-        const b = await res.json();
-        panelDialogBody.innerHTML = `
-          <div class="space-y-3 text-sm">
-            <div class="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3.5 text-slate-100">${formatReplyHtml(b.briefing_text || "")}</div>
-            <div class="flex items-center justify-between gap-2">
-              <span id="telegramPushStatus" class="text-xs text-slate-400"></span>
-              <button type="button" id="pushTelegramBriefBtn" class="rounded-full bg-blue-600/85 hover:bg-blue-500 px-3.5 py-1.5 text-xs font-medium text-white transition">Đẩy qua Telegram</button>
-            </div>
-          </div>`;
-        const pushBtn = document.getElementById("pushTelegramBriefBtn");
-        if (pushBtn) {
-          pushBtn.addEventListener("click", async () => {
-            const stEl = document.getElementById("telegramPushStatus");
-            if (stEl) stEl.textContent = "Đang gửi...";
-            const pRes = await fetch("/api/v1/briefing/notify", { method: "POST", headers: apiHeaders() });
-            const pData = pRes.ok ? await pRes.json() : {};
-            const tg = pData.telegram || {};
-            if (stEl) {
-              stEl.className = tg.sent ? "text-xs text-emerald-300" : "text-xs text-amber-300";
-              stEl.textContent = tg.sent
-                ? "Đã gửi điểm tin qua Telegram!"
-                : (tg.reason === "missing_telegram_config" ? "Chưa cấu hình TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID trong .env" : `Chưa gửi được: ${tg.reason || "error"}`);
-            }
-          });
-        }
-      } catch (e) {
-        panelDialogBody.innerHTML = `<div class="text-xs text-rose-300">Lỗi tải điểm tin: ${escapeHtml(e.message)}</div>`;
-      }
-    }
-    const openBriefingBtn = document.getElementById("openBriefingBtn");
-    if (openBriefingBtn) openBriefingBtn.addEventListener("click", renderBriefingPanelModal);
-
-    document.getElementById("openSettingsPanelBtn").addEventListener("click", async () => {
-      const res = await fetch("/api/v1/health");
-      const h = res.ok ? await res.json() : {};
-      openPanelModal(
-        "Cài đặt & Trạng thái hệ thống",
-        `<div class="space-y-2.5 text-xs">
-           <div class="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3 space-y-1">
-             <div>Trạng thái: <strong class="text-emerald-400">${escapeHtml(h.status || "healthy")}</strong></div>
-             <div>Công cụ đã hợp nhất: <strong class="text-white">${h.consolidated_tools_count ?? 0}</strong></div>
-             <div>Wake traces chờ Sleep: <strong class="text-white">${h.pending_traces_count ?? 0}</strong></div>
-             <div>Mô hình Ollama dự phòng: <code class="text-sky-300">${escapeHtml(h.model_name || "")}</code></div>
-           </div>
-           <div class="space-y-1.5">
-             <label for="apiKeySettingInput" class="block text-slate-400">X-API-Key cục bộ</label>
-             <div class="flex gap-2">
-               <input id="apiKeySettingInput" type="password" value="${escapeHtml(API_KEY)}" class="flex-1 rounded-xl border border-white/[0.1] bg-[#0f1013] px-3 py-1.5 text-xs text-white" />
-               <button type="button" onclick="saveApiKeySetting()" class="rounded-xl bg-blue-600 hover:bg-blue-500 px-3 py-1.5 text-xs font-medium text-white">Lưu</button>
-             </div>
-           </div>
-         </div>`
-      );
-    });
-
-    window.saveApiKeySetting = function () {
-      const inp = document.getElementById("apiKeySettingInput");
-      if (inp && inp.value.trim()) {
-        API_KEY = inp.value.trim();
-        localStorage.setItem(API_KEY_STORAGE, API_KEY);
-        panelDialog.close();
-        loadConversationsList();
-        loadSidebarMetadata();
-      }
-    };
-
-    document.getElementById("refreshBooksBtn").addEventListener("click", async () => {
-      await fetch("/api/v1/books/reindex", { method: "POST", headers: apiHeaders() });
-      await loadSidebarMetadata();
-    });
-
-    document.getElementById("quickScheduleBtn").addEventListener("click", () => {
-      if (!desktopMedia.matches) closeDrawer();
-      sendQuery("Lịch học tuần này có những môn gì?");
-    });
-
-    document.getElementById("sidebarBrandBtn").addEventListener("click", () => startNewConversation(true));
-    document.getElementById("drawerNewChatBtn").addEventListener("click", () => startNewConversation(true));
-    document.getElementById("clearChatBtn").addEventListener("click", () => startNewConversation(false));
-
-    document.getElementById("sidebarSearchToggleBtn").addEventListener("click", () => {
-      sidebarSearchWrap.classList.toggle("hidden");
-      if (!sidebarSearchWrap.classList.contains("hidden")) {
-        historySearchInput.focus();
-      }
-    });
-    historySearchInput.addEventListener("input", () => {
-      clearTimeout(searchDebounceTimer);
-      searchDebounceTimer = setTimeout(() => {
-        loadConversationsList(historySearchInput.value || "");
-      }, 180);
-    });
-
-    deepModeToggleBtn.addEventListener("click", () => {
-      deepModeEnabled = !deepModeEnabled;
-      deepModeToggleBtn.setAttribute("aria-pressed", String(deepModeEnabled));
-      if (deepModeEnabled) {
-        deepModeToggleBtn.className = "inline-flex items-center gap-1 rounded-full border border-blue-400/40 bg-blue-500/20 hover:bg-blue-500/30 px-2.5 py-1 text-[11px] font-medium text-blue-200 transition";
-        deepModeToggleBtn.innerHTML = "<span>✦ Sâu (AI)</span>";
-        deepModeToggleBtn.title = "Đang bật Sâu (AI): tổng hợp mạch lạc bằng Ollama. Bấm để về Nhanh (<20ms)";
-      } else {
-        deepModeToggleBtn.className = "inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1 text-[11px] font-medium text-emerald-300 transition";
-        deepModeToggleBtn.innerHTML = "<span>⚡ Nhanh</span>";
-        deepModeToggleBtn.title = "Chế độ Nhanh (<20ms). Bấm để chuyển sang chế độ Sâu (AI)";
-      }
-    });
-
-    document.getElementById("toggleQuickChipsBtn").addEventListener("click", () => {
-      quickChips.classList.toggle("hidden");
-    });
-
-    document.querySelectorAll(".quick-chip").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        sendQuery(btn.getAttribute("data-q") || btn.textContent);
-      });
-    });
-
-    document.querySelectorAll(".mode-pill").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const mode = btn.getAttribute("data-mode");
-        document.querySelectorAll(".mode-pill").forEach((p) => {
-          p.className = "mode-pill rounded-full bg-transparent border border-transparent hover:bg-white/[0.06] px-4 py-1.5 text-xs font-medium text-slate-400 hover:text-slate-200 transition";
-        });
-        btn.className = "mode-pill rounded-full bg-white/[0.1] border border-white/[0.1] px-4 py-1.5 text-xs font-medium text-white transition";
-
-        if (mode === "book") {
-          queryInput.value = "chi tiết về chương 1 sách học máy";
-          queryInput.focus();
-        } else if (mode === "schedule") {
-          sendQuery("Hôm nay học môn gì?");
-        } else if (mode === "calendar") {
-          sendQuery("Hôm nay âm lịch ngày bao nhiêu?");
-        } else {
-          quickChips.classList.toggle("hidden");
-        }
-      });
-    });
-
-    /* Vietnamese Voice Input via Web Speech API */
-    (() => {
-      if (!voiceMicBtn) return;
-      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRec) {
-        voiceMicBtn.title = "Trình duyệt chưa hỗ trợ Web Speech API (SpeechRecognition)";
-        voiceMicBtn.addEventListener("click", () => {
-          statusText.textContent = "Trình duyệt không hỗ trợ Mic API";
-          setTimeout(() => { statusText.textContent = "Sẵn sàng"; }, 2200);
-        });
-        return;
-      }
-      const recognition = new SpeechRec();
-      recognition.lang = "vi-VN";
-      recognition.interimResults = true;
-      recognition.continuous = false;
-      let listening = false;
-      const setListeningUi = (on) => {
-        listening = on;
-        voiceMicBtn.setAttribute("aria-pressed", String(on));
-        voiceMicBtn.className = on
-          ? "h-8 w-8 inline-flex items-center justify-center rounded-full border border-rose-400/60 bg-rose-500/25 text-rose-200 animate-pulse transition"
-          : "h-8 w-8 inline-flex items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] hover:bg-white/[0.1] text-slate-300 hover:text-white transition";
-        statusText.textContent = on ? "Đang nghe tiếng Việt..." : "Sẵn sàng";
-      };
-      recognition.onresult = (event) => {
-        let transcript = "";
-        for (let i = 0; i < event.results.length; i++) {
-          transcript += event.results[i][0].transcript;
-        }
-        queryInput.value = transcript.trim();
-        queryInput.style.height = "auto";
-        queryInput.style.height = Math.min(queryInput.scrollHeight, 144) + "px";
-      };
-      recognition.onerror = () => setListeningUi(false);
-      recognition.onend = () => setListeningUi(false);
-      voiceMicBtn.addEventListener("click", () => {
-        if (listening) {
-          recognition.stop();
-        } else {
-          try {
-            setListeningUi(true);
-            recognition.start();
-          } catch (_) {
-            setListeningUi(false);
-          }
-        }
-      });
-    })();
-
-    async function sendQuery(queryText) {
-      const query = String(queryText || "").trim();
-      if (!query || sendBtn.disabled) return;
-
-      if (!activeConversationId) {
-        setActiveConversationId(generateConversationId());
-      }
-      const targetConvId = activeConversationId;
-
-      if (inHeroMode) {
-        activeConvTitle.textContent = query.length > 48 ? query.slice(0, 46) + "..." : query;
-      }
-
-      appendMessage("user", query);
-      queryInput.value = "";
-      queryInput.style.height = "auto";
-      setBusy(true);
-
-      let loadingNode = appendTypingBubble();
-      let streamBubble = null;
-
-      try {
-        const reqBody = JSON.stringify({
-          query,
-          device_name: DEVICE_NAME,
-          conversation_id: targetConvId,
-          deep_mode: deepModeEnabled,
-        });
-        const res = await fetch("/api/v1/ask/stream", {
-          method: "POST",
-          headers: apiHeaders({ "Content-Type": "application/json" }),
-          body: reqBody,
-        });
-
-        const contentType = res.headers.get("content-type") || "";
-        if (!res.ok) {
-          const errData = await res.json().catch(() => ({}));
-          if (loadingNode) loadingNode.remove();
-          appendMessage("assistant", errData.detail || `Lỗi HTTP ${res.status}`, { error: true });
-        } else if (res.body && contentType.includes("text/event-stream")) {
-          const reader = res.body.getReader();
-          const decoder = new TextDecoder("utf-8");
-          let buffer = "";
-          let doneData = null;
-
-          while (true) {
-            const { value, done } = await reader.read();
-            if (done) break;
-            buffer += decoder.decode(value, { stream: true });
-            const frames = buffer.split("\n\n");
-            buffer = frames.pop() || "";
-            for (const frame of frames) {
-              const lines = frame.split("\n");
-              for (const ln of lines) {
-                if (!ln.startsWith("data:")) continue;
-                const jsonStr = ln.slice(5).trim();
-                if (!jsonStr) continue;
-                let evt = null;
-                try { evt = JSON.parse(jsonStr); } catch (_) { continue; }
-                if (evt.event === "delta" && evt.content) {
-                  if (loadingNode) { loadingNode.remove(); loadingNode = null; }
-                  if (!streamBubble) streamBubble = createStreamingAssistantBubble();
-                  streamBubble.appendDelta(evt.content);
-                } else if (evt.event === "done") {
-                  doneData = evt;
-                  if (loadingNode) { loadingNode.remove(); loadingNode = null; }
-                  if (!streamBubble) streamBubble = createStreamingAssistantBubble();
-                  streamBubble.finalize(evt);
-                }
-              }
-            }
-          }
-          if (loadingNode) { loadingNode.remove(); loadingNode = null; }
-          if (doneData) {
-            loadConversationsList(historySearchInput.value || "");
-          } else if (!streamBubble) {
-            // Fallback to JSON /api/v1/ask if stream yielded empty body
-            const fb = await fetch("/api/v1/ask", {
-              method: "POST",
-              headers: apiHeaders({ "Content-Type": "application/json" }),
-              body: reqBody,
-            });
-            const fbData = await fb.json();
-            appendMessage("assistant", fbData.reply, { ...fbData, timestamp: new Date().toISOString() });
-            loadConversationsList(historySearchInput.value || "");
-          }
-        } else {
-          const data = await res.json();
-          if (loadingNode) loadingNode.remove();
-          appendMessage("assistant", data.reply, { ...data, timestamp: new Date().toISOString() });
-          loadConversationsList(historySearchInput.value || "");
-        }
-      } catch (err) {
-        if (loadingNode) loadingNode.remove();
-        if (streamBubble) streamBubble.remove();
-        appendMessage("assistant", `Lỗi kết nối: ${err.message}`, { error: true });
-      } finally {
-        setBusy(false);
-        queryInput.focus();
-      }
-    }
-
-    askForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      sendQuery(queryInput.value);
-    });
-
-    queryInput.addEventListener("input", () => {
-      queryInput.style.height = "auto";
-      queryInput.style.height = Math.min(queryInput.scrollHeight, 144) + "px";
-    });
-
-    // IME-safe enter-to-submit (guards standard isComposing + Safari WebKit bug 165004 keyCode === 229)
-    queryInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        if (e.isComposing || e.keyCode === 229) {
-          return;
-        }
-        askForm.requestSubmit();
-      }
-    });
-
-    (async function bootstrapApp() {
-      setLayoutMode(true);
-      const [items] = await Promise.all([loadConversationsList(), loadSidebarMetadata()]);
-      const savedPref = localStorage.getItem(CONV_STORAGE_KEY);
-      if (savedPref && savedPref !== "__new__" && items.some((c) => c.conversation_id === savedPref)) {
-        await loadConversation(savedPref, false);
-      }
-    })();
-  </script>
+  <!-- Proactive SSE Toast Stack (F3) -->
+  <div id="proactiveToastContainer"
+    class="fixed bottom-4 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2rem)] pointer-events-none"
+    aria-live="polite" aria-label="Thông báo chủ động từ TOS"></div>
+
+  <script defer src="/static/js/core.js"></script>
+  <script defer src="/static/js/chat.js"></script>
+  <script defer src="/static/js/modals.js"></script>
+  <script defer src="/static/js/linger.js"></script>
 </body>
+
 </html>

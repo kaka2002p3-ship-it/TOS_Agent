@@ -1,0 +1,27 @@
+name: local_data_ops
+version: "1.0.0"
+description: "Xử lý dữ liệu bảng nhạy cảm (.csv/.xlsx/.json) 100% offline: Host đọc an toàn, mã phân tích chạy trong IsolatedRunner + AST Sandbox."
+priority: 1
+triggers:
+  - csv
+  - excel
+  - xlsx
+  - json
+  - bang tinh
+  - du lieu
+  - thong ke
+  - doi soat
+  - data
+  - tabular
+  - phan tich file
+tools:
+  - name: analyze_tabular_file
+    description: "Đọc file CSV/Excel/JSON cục bộ từ thư mục an toàn và chạy hàm Python phân tích trong IsolatedRunner."
+    requires_approval: false
+    parameters:
+      type: object
+      properties:
+        file_name: { type: string }
+        analysis_code: { type: string }
+        function_name: { type: string }
+        base_subdir: { type: string }

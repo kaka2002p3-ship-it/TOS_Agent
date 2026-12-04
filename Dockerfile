@@ -15,8 +15,13 @@ RUN pip install --no-cache-dir -r /app/requirements.txt
 
 COPY app /app/app
 COPY scripts /app/scripts
+COPY AGENTS.md /app/AGENTS.md
+COPY workspace /app/workspace
+COPY data/tool_registry /app/data/tool_registry
+COPY data/pricing_config.json /app/data/pricing_config.json
+COPY data/glossary_vi_en.json /app/data/glossary_vi_en.json
 
-RUN mkdir -p /app/data/wake_traces /app/data/tool_registry /app/data/datasets && \
+RUN mkdir -p /app/data/wake_traces /app/data/tool_registry /app/data/datasets /app/data/books /app/data/uploads /app/workspace && \
     chown -R tosuser:tosgroup /app
 
 USER tosuser

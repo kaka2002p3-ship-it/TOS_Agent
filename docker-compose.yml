@@ -8,15 +8,21 @@ services:
     ports:
       - "8000:8000"
     environment:
-      - TOS_API_KEY=${TOS_API_KEY:-tos-secret-key-2026}
+      - TOS_API_KEY=${TOS_API_KEY:?Set TOS_API_KEY in .env}
       - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
-      - MODEL_NAME=${MODEL_NAME:-qwen2.5:7b}
+      - MODEL_NAME=${MODEL_NAME:-tos-v3}
+      - TUTOR_MODEL_NAME=${TUTOR_MODEL_NAME:-qwen2.5:7b}
+      - TOS_EMBED_MODEL=${TOS_EMBED_MODEL:-nomic-embed-text}
+      - TOS_AUTO_SLEEP_ENABLED=${TOS_AUTO_SLEEP_ENABLED:-1}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
       - HOST=0.0.0.0
       - PORT=8000
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
       - ./data:/app/data
+      - ./workspace:/app/workspace
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
       interval: 30s

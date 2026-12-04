@@ -1,0 +1,25 @@
+name: research_kb
+version: "1.0.0"
+description: "Nghiên cứu tri thức 2 tầng: Tầng 1 tìm Wiki cá nhân (wiki_fts + [[slug]]), Tầng 2 truy vấn Hybrid Book RAG có khóa đúng PDF."
+priority: 1
+triggers:
+  - wiki
+  - nghien cuu
+  - research
+  - sach
+  - giao trinh
+  - pdf
+  - tai lieu
+  - kien thuc
+  - trich dan
+  - knowledge
+tools:
+  - name: query_knowledge_2tier
+    description: "Truy vấn kết hợp Tier 1 (wiki_fts + liên kết [[slug]]) và Tier 2 (Hybrid Book RAG)."
+    requires_approval: false
+    parameters:
+      type: object
+      properties:
+        query: { type: string }
+        top_k: { type: integer }
+        book_filter: { type: string }

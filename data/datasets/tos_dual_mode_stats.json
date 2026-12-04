@@ -1,20 +1,52 @@
 {
-  "total_samples": 1915,
-  "train_samples": 1724,
-  "val_samples": 191,
+  "total_samples": 2387,
+  "train_samples": 2148,
+  "val_samples": 239,
   "mode_breakdown": {
-    "json_tool": 882,
-    "tutor": 613,
-    "chat": 420
+    "json_tool": 1025,
+    "tutor": 832,
+    "chat": 530
   },
   "train_mode_counts": {
-    "json_tool": 794,
-    "chat": 378,
-    "tutor": 552
+    "json_tool": 922,
+    "tutor": 749,
+    "chat": 477
   },
   "val_mode_counts": {
-    "json_tool": 88,
-    "tutor": 61,
-    "chat": 42
+    "tutor": 83,
+    "json_tool": 103,
+    "chat": 53
+  },
+  "train_record_type_counts": {
+    "consolidated_tool_sft": 492,
+    "book_grounded_qa": 396,
+    "single_turn_vn_chat": 288,
+    "ooc_honest_refusal": 173,
+    "param_extraction_sft": 203,
+    "router_verification_sft": 108,
+    "wake_react_sft": 43,
+    "multi_turn_vn_chat": 189,
+    "comparison_synthesis": 104,
+    "study_plan_synthesis": 76,
+    "router_verification_v2": 23,
+    "react_reasoning_sft": 14,
+    "self_repair_sft_expanded": 32,
+    "pii_safe_sft": 4,
+    "self_repair_sft": 3
+  },
+  "val_record_type_counts": {
+    "book_grounded_qa": 44,
+    "ooc_honest_refusal": 19,
+    "consolidated_tool_sft": 55,
+    "single_turn_vn_chat": 32,
+    "param_extraction_sft": 23,
+    "multi_turn_vn_chat": 21,
+    "self_repair_sft_expanded": 4,
+    "comparison_synthesis": 12,
+    "wake_react_sft": 5,
+    "study_plan_synthesis": 8,
+    "router_verification_sft": 12,
+    "react_reasoning_sft": 2,
+    "router_verification_v2": 2
   }
 }

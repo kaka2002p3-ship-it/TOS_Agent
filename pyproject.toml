@@ -1,0 +1,64 @@
+[project]
+name = "tos-agent"
+version = "3.2.0"
+description = "Self-Evolving Wake-Sleep Neuro-Symbolic AI Assistant with Hybrid Book RAG & QLoRA Dual-Mode"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi==0.111.0",
+  "uvicorn==0.29.0",
+  "pydantic==2.13.5",
+  "httpx==0.28.1",
+  "python-dotenv==1.2.3",
+  "pypdf==7.1.0",
+  "pymupdf==2.1",
+  "numpy==1.26.4",
+  "scikit-learn==1.4.0",
+  "python-docx==1.2.0",
+  "python-multipart==0.0.9",
+  "pyyaml==6.0.3",
+  "openpyxl==3.1.5",
+]
+
+[project.optional-dependencies]
+ocr = [
+  "rapidocr-onnxruntime==1.4.4",
+  "pillow>=10.0.0",
+]
+dev = [
+  "pytest==8.1.1",
+  "pytest-cov==7.1.0",
+  "ruff==0.17.6",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["app/static/*"]
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = false
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+exclude = [".venv", "_kaggle_v3_dl", "outputs", "docs/figures", "*.ipynb"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"app/wake_engine.py" = ["F401"]
+"app/book_rag.py" = ["F401"]
+"app/sleep_engine.py" = ["F401"]
+"app/wake/__init__.py" = ["F401"]
+"app/sleep/__init__.py" = ["F401"]
+"app/rag/__init__.py" = ["F401"]
+"app/contracts/__init__.py" = ["F401"]
+"app/core/__init__.py" = ["F401"]
+"app/memory/__init__.py" = ["F401"]
+"app/skills/__init__.py" = ["F401"]

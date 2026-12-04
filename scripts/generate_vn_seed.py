@@ -29,7 +29,6 @@ from app.wake_engine import (  # noqa: E402
     _solve_react_deterministic,
     extract_parameters_deterministic,
     load_registered_tools,
-    normalize_intent_signature,
     process_ask,
     retrieve_top_k_tools,
 )

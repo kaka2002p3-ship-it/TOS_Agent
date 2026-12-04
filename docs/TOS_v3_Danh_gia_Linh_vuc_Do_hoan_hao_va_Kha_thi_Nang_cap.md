@@ -68,3 +68,17 @@ Trên nền phần cứng thực đo (**CPU Intel Core i9-13900HX, RAM `15.75 GB
 1. **Bước 1 (Tác động lớn nhất — `tos-v3`):** Nâng cấp [build_dual_mode_sft.py](file:///d:/TOS_Agent/scripts/build_dual_mode_sft.py) để xử lý triệt để: `ooc_honest_refusal >= 150` mẫu, làm giàu đa dạng hội thoại `[MODE:CHAT]` (loại bỏ template lặp) và cân bằng `param_extraction_sft`; sau đó chạy train 1 lượt trên Kaggle T4 v4 (`train_loss`, eval OOC & Distinct-2).
 2. **Bước 2 (Tăng độ tin cậy đo lường):** Mở rộng bộ đánh giá lên `>= 50` câu hỏi (bổ sung thêm câu khẩu ngữ tiếng Việt viết tắt và bẫy OOC khó) để thu hẹp khoảng tin cậy Wilson 95% và kiểm chứng trực tiếp các nhánh `self_repair` / `pii_safe` trên `tos-v3`.
 3. **Bước 3 (Giảm nợ kỹ thuật):** Chia nhỏ [book_rag.py](file:///d:/TOS_Agent/app/book_rag.py) và [sleep_engine.py](file:///d:/TOS_Agent/app/sleep_engine.py), tách `VI_EN_GLOSSARY` và bảng giá EVN/thuế sang cấu hình JSON trước khi nạp thêm sách mới.
+
+
+---
+
+## 4. Cập nhật Hiện trạng Sau Khi Hoàn tất P0, P1, P2 & Kiến trúc Linger v3.2 (26/11/2026)
+
+1. **Đã khắc phục hoàn toàn 3 giới hạn mô hình của `tos-v2` bằng `tos-v3`:**
+   - Gỡ bỏ nhu cầu tráo mô hình (`MODEL_NAME=tos-v3`, `TUTOR_MODEL_NAME=tos-v3`), nâng Exp 4 & Unseen JSON_TOOL lên **`12/12` (`100%`)**, OOC độc lập lên **`3/4` (`75%`)** (`100%` cùng Strict Book Lock), và Distinct-2 hội thoại đạt `0.709`.
+2. **Đã trả xong các món nợ kỹ thuật trọng tâm của v3.0:**
+   - Chia nhỏ các mô-đun RAG/Sleep/Sandbox (`app/rag/parsers.py` dùng PyMuPDF + bảng Markdown + RapidOCR, `app/rag/book_resolver.py`, `app/sleep/sandbox.py`, `app/logging_utils.py`); thay cache `.pkl` bằng `.npz` (`allow_pickle=False`) + `.json`; bổ sung parser `.ics` hỗ trợ `RRULE`; hợp nhất pipeline `app/wake_engine.py`.
+3. **Hoàn thiện kiến trúc Linger v3.2 & kiểm chứng thực nghiệm:**
+   - Bổ sung `OllamaPriorityScheduler`, `IsolatedRunner` (`python -I`), `ApprovalQueue` (chống TOCTOU SHA-256), `SkillRouter` FTS5 (tối đa 2 skill/lượt, 0 nhận nhầm xã giao), 5 Domain Skills, `TeamOrchestrator` (`workspace/team.md`), `WikiSynthesizer`, `DreamingEngine` và `AnotherMeWatcher`.
+   - Bộ kiểm thử mở rộng lên **`48/48 PASSED`**, coverage đạt **`81%`** toàn `app/` (`87%` lớp Linger), `ruff check .` = **`0` lỗi**.
+   - **Hạn chế trung thực còn lại cho giai đoạn tiếp theo:** Các file cũ như `sleep_engine.py` (`41%` coverage) và `tutor_synthesis.py` (`68%` coverage) vẫn khá dài; ngoài lệnh slash (`/wiki`, `/team`, `/approvals`, `/digest`, `/skills`), luồng hội thoại tự nhiên chưa tự kích hoạt vòng tool-call agentic đầy đủ cho 5 Domain Skills mà vẫn giữ qua API/UI để ưu tiên tốc độ phản hồi và độ ổn định trên 7B GGUF.

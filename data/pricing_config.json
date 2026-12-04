@@ -1,0 +1,30 @@
+{
+  "currency": "VND",
+  "updated_at": "2026-11-24",
+  "default_vat_pct": 8.0,
+  "pit_personal_deduction_vnd": 11000000,
+  "pit_dependent_deduction_vnd": 4400000,
+  "evn_electricity_tiers": [
+    {"tier": 1, "min_kwh": 0, "max_kwh": 50, "unit_price_vnd": 1806},
+    {"tier": 2, "min_kwh": 50, "max_kwh": 100, "unit_price_vnd": 1866},
+    {"tier": 3, "min_kwh": 100, "max_kwh": 200, "unit_price_vnd": 2167},
+    {"tier": 4, "min_kwh": 200, "max_kwh": 300, "unit_price_vnd": 2729},
+    {"tier": 5, "min_kwh": 300, "max_kwh": 400, "unit_price_vnd": 3050},
+    {"tier": 6, "min_kwh": 400, "max_kwh": null, "unit_price_vnd": 3151}
+  ],
+  "household_water_tiers": [
+    {"tier": 1, "min_m3": 0, "max_m3": 10, "unit_price_vnd": 8500},
+    {"tier": 2, "min_m3": 10, "max_m3": 20, "unit_price_vnd": 9900},
+    {"tier": 3, "min_m3": 20, "max_m3": 30, "unit_price_vnd": 16000},
+    {"tier": 4, "min_m3": 30, "max_m3": null, "unit_price_vnd": 27000}
+  ],
+  "vn_pit_tax_brackets": [
+    {"bracket": 1, "max_taxable_vnd": 5000000, "rate_pct": 5.0},
+    {"bracket": 2, "max_taxable_vnd": 10000000, "rate_pct": 10.0},
+    {"bracket": 3, "max_taxable_vnd": 18000000, "rate_pct": 15.0},
+    {"bracket": 4, "max_taxable_vnd": 32000000, "rate_pct": 20.0},
+    {"bracket": 5, "max_taxable_vnd": 52000000, "rate_pct": 25.0},
+    {"bracket": 6, "max_taxable_vnd": 80000000, "rate_pct": 30.0},
+    {"bracket": 7, "max_taxable_vnd": null, "rate_pct": 35.0}
+  ]
+}

@@ -26,7 +26,6 @@ from app.security import mask_sensitive_data, safe_resolve_path  # noqa: E402
 from app.sleep_engine import (  # noqa: E402
     execute_in_sandbox,
     run_sleep_cycle,
-    synthesize_tool_with_self_repair,
     validate_ast_security,
 )
 from app.wake_engine import (  # noqa: E402
@@ -37,19 +36,6 @@ from app.wake_engine import (  # noqa: E402
 )
 from app.schemas import AskRequest  # noqa: E402
 from eval_tos import run_benchmark  # noqa: E402
-
-
-@pytest.fixture()
-def isolated_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Isolate TOS_DATA_DIR and disable live Ollama calls for deterministic fast testing."""
-    data_dir = tmp_path / "data"
-    (data_dir / "wake_traces").mkdir(parents=True, exist_ok=True)
-    (data_dir / "tool_registry").mkdir(parents=True, exist_ok=True)
-    (data_dir / "datasets").mkdir(parents=True, exist_ok=True)
-    monkeypatch.setenv("TOS_DATA_DIR", str(data_dir))
-    monkeypatch.setenv("TOS_API_KEY", "test-tos-key-999")
-    monkeypatch.setenv("TOS_DISABLE_OLLAMA", "1")
-    return data_dir
 
 
 def test_ast_gatekeeper_blocks_dangerous_code() -> None:
@@ -1744,7 +1730,7 @@ def test_v3_streaming_hybrid_rag_dual_mode_boundary_and_briefing(
     # 1. Version & Health + Stage C status endpoints + UI markers
     r_health = client.get("/api/v1/health")
     assert r_health.status_code == 200
-    assert r_health.json().get("version") == "3.0.0"
+    assert r_health.json().get("version") == "3.2.0"
 
     r_sleep = client.get("/api/v1/sleep/status", headers=headers)
     assert r_sleep.status_code == 200
@@ -1978,3 +1964,832 @@ def test_hybrid_neural_embeddings_sync_and_disk_cache(
     finally:
         bh.invalidate_hybrid_cache()
         close_session_connections()
+
+
+def test_v3_1_dataset_anti_overfit_and_eval_metrics() -> None:
+    """
+    Verify v3.1 Dual-Mode SFT dataset integrity & diversity metrics:
+      - OOC honest refusal >= 150 train samples (>= 18% of tutor slice).
+      - param_extraction_sft >= 180 train samples & preserves flat-key JSON system prompt.
+      - Zero repetitive 'Phiên ' template padding in chat slice; high diversity / low collapse.
+      - Modelfile.v3 points cleanly to tos-brain-v3.gguf with all 3 mode directives.
+    """
+    from scripts.eval_tos_v2 import compute_distinct_n, compute_template_collapse_rate
+
+    train_path = ROOT_DIR / "data" / "datasets" / "tos_dual_mode_train.jsonl"
+    val_path = ROOT_DIR / "data" / "datasets" / "tos_dual_mode_val.jsonl"
+    train_rows = [json.loads(ln) for ln in train_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    val_rows = [json.loads(ln) for ln in val_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+
+    ooc_train = [r for r in train_rows if r.get("record_type") == "ooc_honest_refusal"]
+    assert len(ooc_train) >= 150, f"Expected >= 150 train OOC samples, got {len(ooc_train)}"
+
+    param_train = [r for r in train_rows if r.get("record_type") == "param_extraction_sft"]
+    assert len(param_train) >= 180, f"Expected >= 180 param_extraction_sft samples, got {len(param_train)}"
+    assert all(
+        ("Chi tra ve DUY NHAT JSON hop le gom" in r["messages"][0]["content"])
+        or ("Chi tra ve JSON hop le khop schema sau" in r["messages"][0]["content"])
+        for r in param_train
+    )
+
+    chat_train_msgs = [r["messages"][-1]["content"] for r in train_rows if r.get("mode_tag") == "chat"]
+    chat_val_msgs = [r["messages"][-1]["content"] for r in val_rows if r.get("mode_tag") == "chat"]
+    assert not any("Phiên " in str(r.get("messages", "")) for r in train_rows if r.get("mode_tag") == "chat")
+    assert compute_template_collapse_rate(chat_train_msgs, prefix_words=6) < 0.15
+    assert compute_distinct_n(chat_val_msgs[:8], n=2) >= 0.40
+
+    mf_v3 = ROOT_DIR / "Modelfile.v3"
+    assert mf_v3.exists()
+    mf3_txt = mf_v3.read_text(encoding="utf-8")
+    assert "FROM ./tos-brain-v3.gguf" in mf3_txt
+    for tag in ("[MODE:JSON_TOOL]", "[MODE:TUTOR]", "[MODE:CHAT]"):
+        assert tag in mf3_txt
+
+
+def test_v3_1_colloquial_router_glossary_pricing_and_ics_import(
+    isolated_env: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """
+    Verify Stage 2 upgrades inside isolated_env:
+      - 6/6 colloquial Vietnamese queries route accurately (37/37 overall).
+      - Externalized glossary_vi_en.json overrides/expands Book RAG dynamically.
+      - Externalized pricing_config.json works inside AST sandbox via get_pricing_config().
+      - POST /api/v1/schedule/import-ics imports VEVENT + Google Meet link into isolated schedule.json.
+    """
+    from fastapi.testclient import TestClient
+    from app.main import app
+    from app.book_rag import query_books, reindex_books
+    from app.rag.glossary import invalidate_glossary_cache
+    from app.session_store import close_session_connections
+    from app.sleep.sandbox import execute_in_sandbox, invalidate_schedule_cache
+    from app.wake.router import route_query_two_stage
+    from scripts.run_academic_benchmark import COLLOQUIAL_KNOWN_CASES
+
+    for f in (ROOT_DIR / "data" / "tool_registry").glob("*.json"):
+        shutil.copy2(f, isolated_env / "tool_registry" / f.name)
+    shutil.copy2(ROOT_DIR / "data" / "schedule.json", isolated_env / "schedule.json")
+    shutil.copy2(ROOT_DIR / "data" / "pricing_config.json", isolated_env / "pricing_config.json")
+    real_sched_before = len(json.loads((ROOT_DIR / "data" / "schedule.json").read_text(encoding="utf-8")))
+
+    monkeypatch.setenv("TOS_DISABLE_OLLAMA", "1")
+    monkeypatch.setenv("TOS_API_KEY", "test-v31-key")
+
+    # 1. 6/6 Colloquial router accuracy
+    for q, exp_tool in COLLOQUIAL_KNOWN_CASES:
+        sel, _ = route_query_two_stage(q)
+        assert sel is not None and sel.tool_name == exp_tool, f"Colloquial miss for '{q}': got {sel}"
+
+    # 2. Custom glossary_vi_en.json dynamically drives cross-lingual Book RAG
+    books_dir = isolated_env / "books"
+    books_dir.mkdir(parents=True, exist_ok=True)
+    (books_dir / "algo_guide.md").write_text(
+        "# Dynamic Optimization\n\nDynamic Programming solves overlapping subproblems via memoization.\n",
+        encoding="utf-8",
+    )
+    (isolated_env / "glossary_vi_en.json").write_text(
+        json.dumps([["quy hoạch động tối ưu", "Dynamic Programming"]], ensure_ascii=False),
+        encoding="utf-8",
+    )
+    invalidate_glossary_cache()
+    reindex_books(force=True)
+    rag_res = query_books("quy hoạch động tối ưu là gì", use_llm=False)
+    assert rag_res.get("found") is True
+    assert "Dynamic Programming" in rag_res.get("expanded_terms", [])
+
+    # 3. Sandbox pricing config reader without open()
+    py_tool = (
+        "def doc_gia_dien_bac1() -> int:\n"
+        "    cfg = get_pricing_config()\n"
+        "    return int(cfg['evn_electricity_tiers'][0]['unit_price_vnd'])\n"
+    )
+    assert execute_in_sandbox(py_tool, "doc_gia_dien_bac1", {}) == 1806
+
+    # 4. ICS importer endpoint + pricing endpoint
+    ics_payload = (
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\n"
+        "DTSTART:20261215T063000Z\r\nDTEND:20261215T093000Z\r\n"
+        "SUMMARY:Hội thảo Toán học Rời rạc\r\n"
+        "LOCATION:Google Meet\r\n"
+        "DESCRIPTION:GV: Nguyễn Minh Anh | Link https://meet.google.com/abc-defg-hij\r\n"
+        "END:VEVENT\r\nEND:VCALENDAR\r\n"
+    )
+    client = TestClient(app)
+    headers = {"X-API-Key": "test-v31-key"}
+    r_imp = client.post("/api/v1/schedule/import-ics", json={"ics_text": ics_payload, "merge": True}, headers=headers)
+    assert r_imp.status_code == 200
+    assert r_imp.json()["imported_events"] == 1
+    assert r_imp.json()["total_schedule_rows"] == real_sched_before + 1
+
+    r_price = client.get("/api/v1/config/pricing", headers=headers)
+    assert r_price.status_code == 200
+    assert r_price.json()["pit_personal_deduction_vnd"] == 11000000
+
+    # Real schedule.json must remain untouched
+    assert len(json.loads((ROOT_DIR / "data" / "schedule.json").read_text(encoding="utf-8"))) == real_sched_before
+    invalidate_schedule_cache()
+    invalidate_glossary_cache()
+    close_session_connections()
+
+
+def test_v3_1_modular_sleep_sandbox_and_rag_packages() -> None:
+    """Verify modular subpackages and line-count reduction on legacy god modules."""
+    import app.book_rag as br
+    import app.rag.glossary as rg
+    import app.rag.parsers as rp
+    import app.sleep.sandbox as ss
+    import app.sleep_engine as se
+
+    assert se.execute_in_sandbox is ss.execute_in_sandbox
+    assert se.validate_ast_security is ss.validate_ast_security
+    assert se.run_property_boundary_tests is ss.run_property_boundary_tests
+    assert br.load_vi_en_glossary is rg.load_vi_en_glossary
+    assert br.clean_pdf_text is rp.clean_pdf_text
+    assert br._chunk_text is rp._chunk_text
+
+    book_rag_loc = len((ROOT_DIR / "app" / "book_rag.py").read_text(encoding="utf-8").splitlines())
+    sleep_loc = len((ROOT_DIR / "app" / "sleep_engine.py").read_text(encoding="utf-8").splitlines())
+    assert book_rag_loc < 1500, f"Expected book_rag.py < 1500 lines after modularization, got {book_rag_loc}"
+    assert sleep_loc < 1200, f"Expected sleep_engine.py < 1200 lines after modularization, got {sleep_loc}"
+
+
+def test_v3_thinking_before_answering_for_new_questions(
+    isolated_env: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """
+    Verify 'Think Before Answering' behavior for brand-new unseen questions:
+      1. `<think>...</think>` streaming parser cleanly splits split-tag boundaries and handles no-tag fallback.
+      2. New questions trigger thinking + answer over SSE (`thinking` before `delta`), persist `thinking` in SQLite,
+         and keep `data/wake_traces/` clean.
+      3. Known System-1 fast tools still execute with 0 Ollama calls and `thinking is None`.
+      4. Computational ReAct queries populate `AskResponse.thinking` from ReAct steps.
+    """
+    from fastapi.testclient import TestClient
+
+    import app.wake.tutor_synthesis as ts_mod
+    import app.wake_engine as we_mod
+    from app.main import app
+    from app.session_store import close_session_connections
+    from app.wake.router import is_new_thinking_question
+    from app.wake.tutor_synthesis import (
+        iter_thinking_and_answer_events,
+        parse_thinking_and_reply,
+    )
+
+    for f in (ROOT_DIR / "data" / "tool_registry").glob("*.json"):
+        shutil.copy2(f, isolated_env / "tool_registry" / f.name)
+
+    monkeypatch.setenv("TOS_API_KEY", "test-thinking-key")
+
+    # 1. Unit tests for <think> parser & split-tag streaming splitter
+    th, ans = parse_thinking_and_reply("<think>\nBước 1: Kiểm tra ngữ cảnh.\n</think>\nĐây là câu trả lời.")
+    assert th == "Bước 1: Kiểm tra ngữ cảnh."
+    assert ans == "Đây là câu trả lời."
+
+    th_unclosed, ans_unclosed = parse_thinking_and_reply("<think>Suy nghĩ dở dang")
+    assert th_unclosed == "Suy nghĩ dở dang"
+    assert "<think>" not in ans_unclosed
+
+    th_plain, ans_plain = parse_thinking_and_reply("Câu trả lời bình thường")
+    assert th_plain is None and ans_plain == "Câu trả lời bình thường"
+
+    split_events = list(
+        iter_thinking_and_answer_events(
+            iter(["  <th", "ink>\n", "Phân tích ", "tán xạ\n</t", "hink>\n\n", "Ánh sáng ", "xanh tán xạ mạnh hơn."])
+        )
+    )
+    event_types = [e[0] for e in split_events]
+    assert "thinking" in event_types and "delta" in event_types
+    assert max(i for i, t in enumerate(event_types) if t == "thinking") < min(
+        i for i, t in enumerate(event_types) if t == "delta"
+    )
+    assert "".join(v for t, v in split_events if t == "thinking").strip() == "Phân tích tán xạ"
+    assert "".join(v for t, v in split_events if t == "delta").strip() == "Ánh sáng xanh tán xạ mạnh hơn."
+
+    plain_events = list(iter_thinking_and_answer_events(iter(["Học có giám sát ", "là phương pháp..."])))
+    assert all(t == "delta" for t, _ in plain_events)
+
+    # 2. Classifier guardrails
+    assert is_new_thinking_question("Tại sao bầu trời lại có màu xanh vào ban ngày?") is True
+    assert is_new_thinking_question("Docker khác gì máy ảo?") is True
+    assert is_new_thinking_question("Kể chuyện cười đi") is False
+    assert is_new_thinking_question("Hôm nay trời đẹp quá") is False
+    assert is_new_thinking_question("Tôi mới mua một cuốn sách tiểu thuyết") is False
+    assert is_new_thinking_question("Kể cho tôi nghe về triết học Hy Lạp cổ đại") is False
+
+    # 3. Known System-1 tool still executes with 0 Ollama calls and thinking=None
+    ollama_calls: list[int] = []
+    monkeypatch.setenv("TOS_DISABLE_OLLAMA", "0")
+    monkeypatch.setattr(
+        we_mod,
+        "_call_ollama_chat",
+        lambda *_args, **_kwargs: (ollama_calls.append(1) or None),
+    )
+
+    fast_resp = we_mod.process_ask(AskRequest(query="Tính tiền điện 250 kWh", device_name="pytest_think"))
+    assert fast_resp.tool_used == "tinh_tien_dien_sinh_hoat"
+    assert fast_resp.thinking is None
+    assert ollama_calls == []
+
+    # 4. SSE streaming on a genuinely new unseen question + SQLite persistence
+    def _fake_think_stream(messages, temperature=0.25, timeout=45.0, model_override=None):
+        for tok in (
+            "<th",
+            "ink>\n1. Xác định câu hỏi vật lý khí quyển.\n2. Hiện tượng tán xạ Rayleigh.\n</th",
+            "ink>\n\nBầu trời có màu xanh vì ánh sáng bước sóng ngắn tán xạ mạnh hơn.",
+        ):
+            yield tok
+
+    monkeypatch.setattr(we_mod, "_stream_ollama_chat", _fake_think_stream)
+    monkeypatch.setattr(ts_mod, "_stream_ollama_chat", _fake_think_stream)
+
+    client = TestClient(app)
+    headers = {"X-API-Key": "test-thinking-key"}
+    traces_before = set((isolated_env / "wake_traces").glob("*.json"))
+
+    with client.stream(
+        "POST",
+        "/api/v1/ask/stream",
+        headers=headers,
+        json={
+            "query": "Tại sao bầu trời lại có màu xanh vào ban ngày?",
+            "conversation_id": "conv_think_test",
+            "device_name": "pytest_think",
+        },
+    ) as resp_stream:
+        assert resp_stream.status_code == 200
+        sse_events = [
+            json.loads(line[6:])
+            for line in resp_stream.iter_lines()
+            if line and line.startswith("data: ")
+        ]
+
+    ev_names = [ev.get("event") for ev in sse_events]
+    assert "thinking" in ev_names and "delta" in ev_names and ev_names[-1] == "done"
+    assert max(i for i, n in enumerate(ev_names) if n == "thinking") < min(
+        i for i, n in enumerate(ev_names) if n == "delta"
+    )
+    done_ev = sse_events[-1]
+    assert done_ev["tool_used"] == "thinking_synthesis"
+    assert "Rayleigh" in (done_ev.get("thinking") or "")
+    assert "tán xạ mạnh hơn" in done_ev["reply"]
+    assert "<think>" not in done_ev["reply"] and "</think>" not in done_ev["reply"]
+    assert set((isolated_env / "wake_traces").glob("*.json")) == traces_before
+
+    conv_res = client.get("/api/v1/conversations/conv_think_test", headers=headers)
+    assert conv_res.status_code == 200
+    saved_msgs = conv_res.json()["messages"]
+    assert len(saved_msgs) == 1
+    assert "Rayleigh" in (saved_msgs[0].get("thinking") or "")
+
+    # 5. ReAct computational query populates AskResponse.thinking from ReAct steps
+    react_json = json.dumps(
+        {
+            "steps": [
+                {
+                    "step_id": 1,
+                    "thought": "Áp dụng công thức diện tích hình thang = ((a + b) * h) / 2",
+                    "action": "compute_trapezoid",
+                    "action_input": {"a": 6, "b": 10, "h": 4},
+                    "observation": "32.0",
+                }
+            ],
+            "final_answer": "Diện tích hình thang là 32 cm2.",
+        },
+        ensure_ascii=False,
+    )
+    monkeypatch.setattr(we_mod, "_call_ollama_chat", lambda *_args, **_kwargs: react_json)
+    react_resp = we_mod.process_ask(
+        AskRequest(query="Tính diện tích hình thang đáy 6 và 10 cao 4", device_name="pytest_think"),
+        force_react=True,
+    )
+    assert react_resp.mode == "react_reasoning"
+    assert react_resp.thinking is not None
+    assert "Bước 1:" in react_resp.thinking and "hình thang" in react_resp.thinking
+    close_session_connections()
+
+
+def test_v3_2_hybrid_router_llm_gate_and_selective_tool_output_verification(
+    isolated_env: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """
+    Verify v3.2 Wake Router & Selective LLM Output Verification:
+      1. Conceptual / missing-input questions ('Thuế TNCN là gì?', 'BMI cao có nguy hiểm không?',
+         'Lãi kép là gì?', 'Tại sao tiền điện tính theo bậc thang?', 'Lịch âm hoạt động theo nguyên lý nào?')
+         are blocked from calculator/calendar tools and routed to LLM Thinking instead.
+      2. Ambiguous borderline queries with numbers ('Tại sao tiền điện bậc 5 lại đắt hơn bậc 1?')
+         invoke the Tier-2 LLM Router Gatekeeper instead of blindly calling EVN calculator.
+      3. Concrete tool queries ('Tính tiền điện 250 kWh', 'Tôi nặng 70kg cao 1.75m tính BMI')
+         stay on System-1 fast reflex with 0 Ollama calls & no LLM output check.
+      4. Selective LLM Output Verification triggers for interpretive/advisory queries, preserves exact
+         sandbox numbers (`tool_used="tinh_chi_so_bmi+llm_check"`), handles `[REJECT_TOOL]` cleanly,
+         and preserves deterministic OOC book refusals.
+    """
+    from fastapi.testclient import TestClient
+
+    import app.wake.tutor_synthesis as ts_mod
+    import app.wake_engine as we_mod
+    from app.main import app
+    from app.session_store import close_session_connections
+    from app.wake.router import route_query_two_stage
+    from app.wake.tutor_synthesis import should_verify_tool_output_with_llm
+
+    for f in (ROOT_DIR / "data" / "tool_registry").glob("*.json"):
+        shutil.copy2(f, isolated_env / "tool_registry" / f.name)
+    shutil.copy2(ROOT_DIR / "data" / "schedule.json", isolated_env / "schedule.json")
+
+    monkeypatch.setenv("TOS_API_KEY", "test-v32-key")
+    monkeypatch.setenv("TOS_DISABLE_OLLAMA", "0")
+
+    # 1. Conceptual / missing-input questions must NOT route to tools
+    router_calls: list[str] = []
+
+    def _mock_router_or_chat(messages, temperature=0.0, timeout=15.0, model_override=None):
+        sys_txt = str(messages[0].get("content", ""))
+        if "Bo Dinh Tuyen" in sys_txt:
+            router_calls.append(str(messages[-1].get("content", "")))
+            return '{"route": "llm", "matched": false, "tool_name": null}'
+        return "<think>\n1. Phân tích câu hỏi mới.\n</think>\nĐây là lời giải thích từ LLM."
+
+    monkeypatch.setattr(we_mod, "_call_ollama_chat", _mock_router_or_chat)
+
+    for q_concept in (
+        "Thuế thu nhập cá nhân là gì và ai phải đóng?",
+        "BMI cao có nguy hiểm không?",
+        "Lãi kép là gì?",
+        "Tại sao tiền điện nhà nước tính theo bậc thang?",
+        "Lịch âm hoạt động theo nguyên lý nào?",
+    ):
+        sel, _ = route_query_two_stage(q_concept)
+        assert sel is None, f"Conceptual query '{q_concept}' must route to LLM, got {sel.tool_name if sel else None}"
+        resp_c = we_mod.process_ask(AskRequest(query=q_concept, device_name="pytest_v32"))
+        assert resp_c.tool_used == "thinking_synthesis"
+        assert resp_c.thinking is not None
+
+    # 2. Ambiguous borderline query with numbers ('bậc 5' vs 'bậc 1') invokes Tier-2 LLM Router Gatekeeper
+    router_calls.clear()
+    sel_border, _ = route_query_two_stage("Tại sao tiền điện bậc 5 lại đắt hơn bậc 1?")
+    assert sel_border is None
+    assert len(router_calls) == 1 and "bậc 5" in router_calls[0]
+
+    # 3. Concrete unambiguous tool calls still bypass Ollama completely (0 calls, no output verification)
+    ollama_calls: list[int] = []
+    monkeypatch.setattr(
+        we_mod,
+        "_call_ollama_chat",
+        lambda *_args, **_kwargs: (ollama_calls.append(1) or None),
+    )
+    for q_fast, expected_tool in (
+        ("Tính tiền điện 250 kWh", "tinh_tien_dien_sinh_hoat"),
+        ("Tôi nặng 70kg cao 1.75m tính BMI", "tinh_chi_so_bmi"),
+        ("Lịch học ngày 25/11/2026", "class_schedule_tool"),
+    ):
+        r_fast = we_mod.process_ask(AskRequest(query=q_fast, device_name="pytest_v32"))
+        assert r_fast.tool_used == expected_tool
+        assert r_fast.thinking is None
+    assert ollama_calls == []
+
+    # 4. Selective LLM Output Verification on interpretive/advisory tool query over SSE
+    verify_prompts: list[str] = []
+
+    def _fake_verify_stream(messages, temperature=0.2, timeout=45.0, model_override=None):
+        verify_prompts.append(str(messages[-1].get("content", "")))
+        for tok in (
+            "<think>\nKiểm tra: BMI = 31.22 hợp lệ.\n</think>\n",
+            "Chỉ số BMI của bạn là **31.22** (béo phì). Bạn nên giảm tinh bột tinh chế và tập thể dục đều đặn.",
+        ):
+            yield tok
+
+    monkeypatch.setattr(we_mod, "_stream_ollama_chat", _fake_verify_stream)
+    monkeypatch.setattr(ts_mod, "_stream_ollama_chat", _fake_verify_stream)
+
+    client = TestClient(app)
+    headers = {"X-API-Key": "test-v32-key"}
+    traces_before = set((isolated_env / "wake_traces").glob("*.json"))
+
+    with client.stream(
+        "POST",
+        "/api/v1/ask/stream",
+        headers=headers,
+        json={
+            "query": "Tính BMI 85kg cao 1m65 rồi tư vấn giúp tôi chế độ ăn",
+            "conversation_id": "conv_v32_verify",
+            "device_name": "pytest_v32",
+        },
+    ) as resp_adv:
+        assert resp_adv.status_code == 200
+        adv_events = [
+            json.loads(line[6:])
+            for line in resp_adv.iter_lines()
+            if line and line.startswith("data: ")
+        ]
+
+    adv_names = [ev.get("event") for ev in adv_events]
+    assert "thinking" in adv_names and "delta" in adv_names and adv_names[-1] == "done"
+    assert max(i for i, n in enumerate(adv_names) if n == "thinking") < min(
+        i for i, n in enumerate(adv_names) if n == "delta"
+    )
+    adv_done = adv_events[-1]
+    assert adv_done["tool_used"] == "tinh_chi_so_bmi+llm_check"
+    assert "31.22" in adv_done["reply"]
+    assert "31.22" in (adv_done.get("thinking") or "")
+    assert len(verify_prompts) == 1 and "interpretive_or_advisory" in verify_prompts[0]
+    assert set((isolated_env / "wake_traces").glob("*.json")) == traces_before
+
+    # 5. [REJECT_TOOL] recovery switches tool_used -> 'thinking_synthesis' and strips marker
+    def _fake_reject_stream(messages, temperature=0.2, timeout=45.0, model_override=None):
+        for tok in (
+            "<think>\nCông cụ bị áp sai ngưỡng.\n</think>\n[REJECT",
+            "_TOOL] Đây là câu trả lời trực tiếp chuẩn xác sau khi bác bỏ tool.",
+        ):
+            yield tok
+
+    monkeypatch.setattr(we_mod, "_stream_ollama_chat", _fake_reject_stream)
+    monkeypatch.setattr(ts_mod, "_stream_ollama_chat", _fake_reject_stream)
+    with client.stream(
+        "POST",
+        "/api/v1/ask/stream",
+        headers=headers,
+        json={
+            "query": "Tính tiền điện 450 kWh và giải thích sao tốn nhiều thế",
+            "device_name": "pytest_v32",
+        },
+    ) as resp_rej:
+        assert resp_rej.status_code == 200
+        rej_events = [
+            json.loads(line[6:])
+            for line in resp_rej.iter_lines()
+            if line and line.startswith("data: ")
+        ]
+    rej_done = rej_events[-1]
+    assert rej_done["tool_used"] == "thinking_synthesis"
+    assert rej_done["mode"] == "react_reasoning"
+    assert "[REJECT_TOOL]" not in rej_done["reply"]
+    assert "câu trả lời trực tiếp" in rej_done["reply"]
+
+    # 6. Explicit OOC book refusal keeps deterministic guardrail (no LLM verification)
+    book_tool = we_mod.find_matching_tool("book_qa_tool")
+    assert book_tool is not None
+    need_ooc, _ = should_verify_tool_output_with_llm(
+        book_tool,
+        "Định lý bất toàn của Gödel trong giáo trình Triết học trang 250",
+        {"query": "Định lý bất toàn", "book_filter": ""},
+        {"found": False, "citations": []},
+    )
+    assert need_ooc is False
+    close_session_connections()
+
+
+def test_v3_2_deep_mode_grounded_date_schedule_and_book_filter_fixes(
+    isolated_env: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """
+    Verify Deep Mode (`✦ Sâu (AI)`) & Book/Capability critical fixes:
+      1. `extract_book_qa_params` and `query_books` recognize typo variants ('hand on data processcing' -> 'Hands-On')
+         and do NOT fall back to GT Hoc may Chapter 9.
+      2. `_prepare_deep_tutor_payload` injects real current Vietnam UTC+7 date, runs grounded `class_schedule_tool`,
+         never leaks July '28/07/2026' as today, and skips irrelevant book chunks.
+      3. `_load_recent_conversation_turns` strips `[1-Step Tool: ...]` prefixes so LLM doesn't mimic fake tool tags.
+      4. `_handle_greeting_or_capability` matches "Bạn có thể giúp tôi ở trong những công việc nào".
+    """
+    from datetime import datetime, timedelta, timezone
+
+    from app.book_rag import query_books, reindex_books
+    from app.session_store import append_chat_message, close_session_connections
+    from app.wake.extractors import extract_book_qa_params
+    from app.wake.memory_reflex import _handle_greeting_or_capability
+    from app.wake.tutor_synthesis import _load_recent_conversation_turns, _prepare_deep_tutor_payload
+
+    for f in (ROOT_DIR / "data" / "tool_registry").glob("*.json"):
+        shutil.copy2(f, isolated_env / "tool_registry" / f.name)
+    shutil.copy2(ROOT_DIR / "data" / "schedule.json", isolated_env / "schedule.json")
+
+    monkeypatch.setenv("TOS_DISABLE_OLLAMA", "1")
+
+    # 1. Book filter typo tolerance ("hand on data processcing" -> Hands-On, never GT Hoc may)
+    assert extract_book_qa_params("Chương 9 của hand on data processcing có gì")["book_filter"] == "Hands-On"
+
+    books_dir = isolated_env / "books"
+    books_dir.mkdir(parents=True, exist_ok=True)
+    (books_dir / "GT Hoc may.md").write_text(
+        "# Chương 9: Hồi quy logistic\n\nHồi quy logistic là mô hình phân loại tuyến tính dùng hàm sigmoid.\n",
+        encoding="utf-8",
+    )
+    (books_dir / "Hands-On Data Preprocessing.md").write_text(
+        "# Chapter 9: Data Cleaning and Wrangling\n\nChapter 9 covers imputation, smoothing, and anomaly handling in Pandas.\n",
+        encoding="utf-8",
+    )
+    reindex_books(force=True)
+    ho_res = query_books("Chương 9 của hand on data processcing có gì", use_llm=False)
+    assert ho_res["found"] is True
+    assert all("Hands-On" in ch["book_title"] for ch in ho_res["chunks"])
+    assert "sigmoid" not in ho_res["summary"].lower()
+
+    # 2. Deep Tutor injects real UTC+7 date + grounded class_schedule_tool & skips irrelevant books
+    prep = _prepare_deep_tutor_payload("Hôm nay học môn gì?", device_name="pytest_deep_fix")
+    user_blob = prep["messages"][-1]["content"]
+    today_vn = datetime.now(timezone(timedelta(hours=7))).strftime("%d/%m/%Y")
+    assert today_vn in user_blob
+    assert "class_schedule_tool" in user_blob
+    assert "28/07/2026" not in user_blob
+    assert "Trích đoạn chi tiết từ kho giáo trình" not in user_blob
+
+    # 3. Past assistant turns strip [1-Step Tool: ...] prefix before entering Deep Tutor context
+    append_chat_message(
+        conversation_id="conv_strip_prefix",
+        device_name="pytest_deep_fix",
+        query="Tóm tắt sách",
+        reply="[1-Step Tool: book_qa_tool] Chương 1: Nhập môn.",
+        mode="consolidated_tool",
+        tool_used="book_qa_tool",
+        latency_ms=5,
+    )
+    turns = _load_recent_conversation_turns("conv_strip_prefix", max_turns=2)
+    assert any(t["role"] == "assistant" and "[1-Step Tool:" not in t["content"] for t in turns)
+
+    # 4. Capability phrasing match
+    cap = _handle_greeting_or_capability("Bạn có thể giúp tôi ở trong những công việc nào")
+    assert cap is not None and cap[1] == "system1_capability"
+    close_session_connections()
+
+
+def test_v3_2_dynamic_strict_pdf_book_lock_zero_cross_leakage(
+    isolated_env: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """
+    Verify dynamic strict per-PDF locking (works for any newly added PDF, not hardcoded):
+      1. Adding a brand-new 3rd book (`He Quan Tri Co So Du Lieu.md`) lets TOS dynamically route & lock to it,
+         returning 0 chunks from `GT Hoc may` even when `GT Hoc may` mentions 'Database Systems' in body text.
+      2. Asking for a non-existent chapter inside a locked book ('Chương 9 trong sách Hệ quản trị cơ sở dữ liệu')
+         honestly returns `found=False` for that book — NEVER leaks Chapter 9 from `Hands-On`!
+      3. Asking about a non-existent PDF ('Chương 1 sách Lập trình Rust nói gì?') returns `found=False` — zero leakage.
+      4. Multi-turn switch: after asking `GT Hoc may`, switching to `hand on data processcing` locks strictly to
+         `Hands-On`, and asking `'Trong sách đó có Chương 99 không?'` stays locked to `Hands-On` (`found=False`).
+    """
+    import app.wake_engine as we_mod
+    from app.book_rag import query_books, reindex_books
+    from app.session_store import close_session_connections
+
+    for f in (ROOT_DIR / "data" / "tool_registry").glob("*.json"):
+        shutil.copy2(f, isolated_env / "tool_registry" / f.name)
+    shutil.copy2(ROOT_DIR / "data" / "schedule.json", isolated_env / "schedule.json")
+    monkeypatch.setenv("TOS_DISABLE_OLLAMA", "1")
+
+    books_dir = isolated_env / "books"
+    books_dir.mkdir(parents=True, exist_ok=True)
+    (books_dir / "GT Hoc may.md").write_text(
+        "# Chương 1: Nhập môn Học máy\n\n"
+        "Học máy tham khảo thêm tài liệu Hands-On Data Preprocessing và Hệ quản trị cơ sở dữ liệu (Database Systems).\n"
+        "# Chương 9: Hồi quy logistic\n\nHồi quy logistic dùng hàm sigmoid.\n",
+        encoding="utf-8",
+    )
+    (books_dir / "Hands-On Data Preprocessing.md").write_text(
+        "# Chapter 1: NumPy and Pandas\n\nDataFrames overview.\n"
+        "# Chapter 9: Table Cleaning\n\nLevel I data cleaning focuses on table headers and formats.\n",
+        encoding="utf-8",
+    )
+    (books_dir / "He Quan Tri Co So Du Lieu.md").write_text(
+        "# Chương 1: Giới thiệu SQL và Mô hình Quan hệ\n\nSQL là ngôn ngữ truy vấn dữ liệu chuẩn.\n"
+        "# Chương 2: Chuẩn hóa dữ liệu và Dạng chuẩn BCNF\n\nBCNF loại bỏ phụ thuộc hàm dư thừa.\n",
+        encoding="utf-8",
+    )
+    reindex_books(force=True)
+
+    # 1. Brand-new 3rd book locks cleanly via process_ask & query_books (zero cross-book leakage)
+    r_db = we_mod.process_ask(AskRequest(query="Chương 2 sách Hệ quản trị cơ sở dữ liệu nói về gì?", device_name="pdf_lock_dev"))
+    assert r_db.tool_used == "book_qa_tool"
+    assert "He Quan Tri Co So Du Lieu" in r_db.reply and "BCNF" in r_db.reply
+    assert "GT Hoc may" not in r_db.reply and "Hands-On" not in r_db.reply
+
+    q_db_partial = query_books("Trong quyển Co So Du Lieu có chương nào?", use_llm=False)
+    assert q_db_partial["found"] is True
+    assert all(ch["file_name"] == "He Quan Tri Co So Du Lieu.md" for ch in q_db_partial["chunks"])
+    assert q_db_partial.get("locked_book_title") == "He Quan Tri Co So Du Lieu"
+
+    # 2. Missing chapter in locked book must NEVER leak Chapter 9 from Hands-On or GT Hoc may
+    q_db_ch9 = query_books("Chương 9 trong sách Hệ quản trị cơ sở dữ liệu có gì?", use_llm=False)
+    assert q_db_ch9["found"] is False
+    assert "He Quan Tri Co So Du Lieu" in q_db_ch9["summary"]
+    assert q_db_ch9["chunks"] == []
+
+    # 3. Non-existent book must NEVER leak Chapter 1 from existing books
+    r_missing = we_mod.process_ask(AskRequest(query="Chương 1 sách Lập trình Rust nói gì?", device_name="pdf_lock_dev"))
+    assert r_missing.tool_used == "book_qa_tool"
+    assert "Không tìm thấy" in r_missing.reply
+    assert "SQL" not in r_missing.reply and "NumPy" not in r_missing.reply
+
+    # 4. Multi-turn switch + locked follow-up refusal (no cross-book fallback)
+    r_t1 = we_mod.process_ask(AskRequest(query="Chương 9 của sách học máy có gì?", device_name="pdf_lock_mt"))
+    assert "sigmoid" in r_t1.reply and "GT Hoc may" in r_t1.reply
+
+    r_t2 = we_mod.process_ask(AskRequest(query="Chương 9 của hand on data processcing có gì", device_name="pdf_lock_mt"))
+    assert r_t2.tool_used == "book_qa_tool"
+    assert "Hands-On Data Preprocessing" in r_t2.reply and "Table Cleaning" in r_t2.reply
+    assert "GT Hoc may" not in r_t2.reply
+
+    r_t3 = we_mod.process_ask(AskRequest(query="Trong sách đó có Chương 99 không?", device_name="pdf_lock_mt"))
+    assert r_t3.tool_used == "book_qa_tool"
+    assert "Không tìm thấy" in r_t3.reply
+
+    # 5. Deep Mode must also refuse honestly when a locked book or chapter is missing (never call LLM to hallucinate)
+    import app.wake.tutor_synthesis as tutor_mod
+    monkeypatch.setattr(
+        tutor_mod,
+        "_invoke_ollama_chat",
+        lambda *a, **kw: (_ for _ in ()).throw(AssertionError("LLM must not hallucinate missing book")),
+    )
+    r_deep_missing = we_mod.process_ask(
+        AskRequest(query="Chương 1 sách Lập trình Rust nói gì?", deep_mode=True, device_name="pdf_lock_dev")
+    )
+    assert r_deep_missing.tool_used == "book_qa_tool"
+    assert "Không tìm thấy" in r_deep_missing.reply
+    close_session_connections()
+
+
+def test_v3_2_p0_security_sandbox_upload_and_safe_npz_cache(
+    isolated_env: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Verify Priority P0 hardening: dependencies, CORS, upload limit, UI secret hygiene, sandbox DoS guards, locking & NPZ cache."""
+    import sqlite3
+    import numpy as np
+    import app.book_hybrid as bh
+    import app.sleep_engine as se
+    from app.book_rag import get_books_db_path, reindex_books
+    from app.session_store import _get_connection, close_session_connections
+    from app.sleep.sandbox import (
+        SandboxExecutionLimitError,
+        SecurityViolationError,
+        execute_in_sandbox,
+        validate_ast_security,
+    )
+
+    root = Path(__file__).resolve().parent.parent
+
+    # 1. requirements.txt & docker-compose.yml completeness
+    reqs = (root / "requirements.txt").read_text(encoding="utf-8")
+    for pkg in ("numpy", "scikit-learn", "python-docx", "python-multipart"):
+        assert pkg in reqs, f"Missing '{pkg}' in requirements.txt"
+
+    compose = (root / "docker-compose.yml").read_text(encoding="utf-8")
+    for env_var in ("MODEL_NAME=${MODEL_NAME:-tos-v3}", "TUTOR_MODEL_NAME", "TOS_EMBED_MODEL"):
+        assert env_var in compose, f"Missing '{env_var}' in docker-compose.yml"
+
+    # 2. Frontend hygiene: no hardcoded fallback key, no ?api_key= in viewer URLs
+    html = (root / "app" / "static" / "index.html").read_text(encoding="utf-8")
+    assert "tos-secret-key-2026" not in html
+    assert "?api_key=" not in html
+
+    # 3. Tightened CORS & upload size limit (HTTP 413) + non-blocking background option
+    client = TestClient(app)
+    headers = {"X-API-Key": "test-tos-key-999"}
+    cors_resp = client.options(
+        "/api/v1/health",
+        headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "GET"},
+    )
+    assert cors_resp.headers.get("access-control-allow-origin") != "*"
+    assert cors_resp.headers.get("access-control-allow-credentials") != "true"
+
+    monkeypatch.setenv("TOS_MAX_UPLOAD_BYTES", "128")
+    over_resp = client.post(
+        "/api/v1/books/upload",
+        files={"file": ("TooLarge.txt", b"A" * 256, "text/plain")},
+        headers=headers,
+    )
+    assert over_resp.status_code == 413
+    assert not (isolated_env / "books" / "TooLarge.txt").exists()
+    assert not list((isolated_env / "books").glob(".upload_*.tmp"))
+
+    # Background upload under limit succeeds cleanly
+    ok_resp = client.post(
+        "/api/v1/books/upload?background=true",
+        files={"file": ("SmallNote.md", b"# Hello\nTiny valid file\n", "text/markdown")},
+        headers=headers,
+    )
+    assert ok_resp.status_code == 200 and ok_resp.json()["uploaded"] is True
+    assert ok_resp.json()["indexing_status"] == "queued"
+
+    # 4. Sleep Engine lock & SQLite busy_timeout >= 5000
+    assert hasattr(se, "_SLEEP_CYCLE_LOCK")
+    conn = _get_connection()
+    busy_val = conn.execute("PRAGMA busy_timeout").fetchone()[0]
+    assert int(busy_val) >= 5000
+
+    # 5. Sandbox AST & runtime DoS guards (comprehension loop limit & huge pow/**)
+    comp_code = "def big_comp(n: int) -> int:\n    return sum([i for i in range(n)])\n"
+    assert execute_in_sandbox(comp_code, "big_comp", {"n": 10}) == 45
+    with pytest.raises(SandboxExecutionLimitError):
+        execute_in_sandbox(comp_code, "big_comp", {"n": 200_000}, max_ops=5_000)
+
+    dict_comp_code = "def big_dcomp(n: int) -> int:\n    d = {i: i for i in range(n)}\n    return len(d)\n"
+    with pytest.raises(SandboxExecutionLimitError):
+        execute_in_sandbox(dict_comp_code, "big_dcomp", {"n": 200_000}, max_ops=5_000)
+
+    static_pow = "def evil_pow() -> int:\n    return 9 ** 5000\n"
+    is_safe, _reason = validate_ast_security(static_pow)
+    assert is_safe is False
+
+    dyn_pow = "def dyn_pow(a: int, b: int) -> int:\n    return a ** b\n"
+    assert execute_in_sandbox(dyn_pow, "dyn_pow", {"a": 2, "b": 10}) == 1024
+    with pytest.raises((SandboxExecutionLimitError, SecurityViolationError)):
+        execute_in_sandbox(dyn_pow, "dyn_pow", {"a": 9, "b": 5000})
+
+    # 6. Safe NPZ + JSON hybrid cache (zero pickle import/load/dump)
+    hybrid_src = (root / "app" / "book_hybrid.py").read_text(encoding="utf-8")
+    assert "import pickle" not in hybrid_src
+    assert "pickle.load" not in hybrid_src and "pickle.dump" not in hybrid_src
+    bh.invalidate_hybrid_cache()
+    db_path = get_books_db_path()
+    reindex_books(force=True)
+    with sqlite3.connect(str(db_path)) as bconn:
+        bconn.row_factory = sqlite3.Row
+        bh.search_hybrid_chunk_ids(bconn, str(db_path), "hello tiny file", top_k=3)
+    npz_path = bh.get_hybrid_cache_path(str(db_path))
+    meta_path = bh.get_hybrid_meta_path(str(db_path))
+    assert npz_path.suffix == ".npz" and npz_path.exists()
+    assert meta_path.suffix == ".json" and meta_path.exists()
+    with np.load(npz_path, allow_pickle=False) as check_npz:
+        assert "word_data" in check_npz.files and "char_data" in check_npz.files
+    bh.invalidate_hybrid_cache(str(db_path))
+    close_session_connections()
+
+
+def test_v3_2_p1_rrule_unified_wake_logging_and_admin_ui(
+    isolated_env: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Verify Priority P1: ICS RRULE weekly expansion, unified process_ask/stream_ask parity, structured logging & admin UI."""
+    import logging
+    from app.proactive import _resolve_lunar_summary
+    from app.schedule_ics import import_ics_to_schedule, parse_ics_events
+    from app.schemas import AskRequest
+    from app.session_store import close_session_connections
+    from app.sleep.sandbox import load_schedule_data
+    import app.wake_engine as we_mod
+
+    # 1A. RRULE WEEKLY COUNT=4 + EXDATE skip
+    ics_count = (
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\n"
+        "DTSTART:20261102T073000\r\nDTEND:20261102T103000\r\n"
+        "RRULE:FREQ=WEEKLY;COUNT=4\r\nEXDATE:20261116T073000\r\n"
+        "SUMMARY:Học máy ứng dụng\r\nLOCATION:Phòng 302-A2\r\n"
+        "DESCRIPTION:GV: TS. Nguyễn Văn A | https://meet.google.com/abc-defg-hij\r\n"
+        "END:VEVENT\r\nEND:VCALENDAR\r\n"
+    )
+    rows = parse_ics_events(ics_count)
+    dates = [r["ngay_hoc"] for r in rows]
+    assert dates == ["2026-11-02", "2026-11-09", "2026-11-23"]  # 2026-11-16 excluded by EXDATE
+    assert all(r["mon_hoc"] == "Học máy ứng dụng" and r["tiet"] == "1,2,3,4,5" for r in rows)
+
+    # 1B. RRULE WEEKLY BYDAY + INTERVAL + UNTIL
+    ics_byday = (
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\n"
+        "DTSTART:20261102T133000\r\nDTEND:20261102T153000\r\n"
+        "RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;UNTIL=20261120\r\n"
+        "SUMMARY:Xử lý dữ liệu\r\nLOCATION:Lab B1\r\n"
+        "END:VEVENT\r\nEND:VCALENDAR\r\n"
+    )
+    rows_bd = parse_ics_events(ics_byday)
+    assert [r["ngay_hoc"] for r in rows_bd] == ["2026-11-02", "2026-11-04", "2026-11-16", "2026-11-18"]
+    imp = import_ics_to_schedule(ics_count, merge=False)
+    assert imp["imported_events"] == 3 and len(load_schedule_data()) == 3
+
+    # 2. Parity between process_ask and stream_ask over unified _execute_wake_events
+    monkeypatch.setenv("TOS_DISABLE_OLLAMA", "1")
+    for q in ("Xin chào TOS", "Tính 25 km giao hàng 3 kg cước vận chuyển", "a"):
+        r_sync = we_mod.process_ask(AskRequest(query=q, device_name="p1_parity_s"))
+        events = list(we_mod.stream_ask(AskRequest(query=q, device_name="p1_parity_st")))
+        done_evts = [e for e in events if e.get("event") == "done"]
+        assert len(done_evts) == 1
+        assert done_evts[0]["mode"] == r_sync.mode
+        assert done_evts[0]["tool_used"] == r_sync.tool_used
+        assert done_evts[0]["reply"] == r_sync.reply
+
+    # 3. Structured logging emitted on handled exception fallback
+    caplog.clear()
+    with caplog.at_level(logging.WARNING, logger="tos"):
+        monkeypatch.setattr("app.proactive.execute_in_sandbox", lambda *a, **kw: (_ for _ in ()).throw(RuntimeError("boom")))
+        cal_tool = we_mod.find_matching_tool("vn_calendar_tool")
+        if cal_tool and cal_tool.security_verified:
+            summary = _resolve_lunar_summary("2026-11-25", 0)
+            assert "25/11/2026" in summary
+            assert any("briefing_lunar_tool_fallback" in rec.message for rec in caplog.records)
+
+    # 4. Admin UI markers for Sleep, Tools/Traces, and ICS import
+    client = TestClient(app)
+    html = client.get("/").text
+    for marker in (
+        "openSleepPanelBtn",
+        "openToolsTracesBtn",
+        "openImportIcsBtn",
+        "triggerSleepNow",
+        "/api/v1/sleep/status",
+        "/api/v1/sleep",
+        "/api/v1/tools",
+        "/api/v1/traces",
+        "/api/v1/schedule/import-ics",
+    ):
+        assert marker in html, f"Missing P1 UI marker: {marker}"
+    close_session_connections()

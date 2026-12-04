@@ -3,7 +3,16 @@ __pycache__/
 *.pyc
 *.pyo
 .env
-data/
+data/books/
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/*.npz
+data/*.hybrid_cache*
+data/wake_traces/
+data/uploads/
+data/datasets/
+data/models/
 .git/
 .pytest_cache/
 *.gguf

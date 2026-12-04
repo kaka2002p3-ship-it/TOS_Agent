@@ -7,18 +7,27 @@ __pycache__/
 *.py[cod]
 *$py.class
 .pytest_cache/
+.ruff_cache/
+.coverage
 
 # Large quantized models & LoRA adapters (>100 MB GitHub limit)
 *.gguf
 *.zip
 tos_lora_adapter/
+data/models/
 
 # Local databases, binary indexes & private study PDFs
-data/session_memory.db
-data/books_index.db
+data/*.db
+data/*.db-wal
+data/*.db-shm
 data/books_index.hybrid_cache.pkl
+data/books_index.hybrid_cache.npz
+data/books_index.hybrid_cache.json
 data/books/*.pdf
 data/wake_traces/*.json
+data/uploads/
+data/wiki/
+workspace/team.md
 
 # Temporary upload staging folders
 kaggle_upload/
